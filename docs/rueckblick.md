@@ -19,6 +19,8 @@ Bewusst geblieben: `IUpdateVerwaltung` (eine Methode, nur der Controller nutzt s
 
 ## Wo der Architekturaufwand zu hoch ist (nicht YAGNI)
 
+**Gegenprobe im Branch `kurzversion`:** nur die Grundanforderungen aus dem PDF, 3 statt 8 Projekte, 177 statt 683 Zeilen Code, 6 statt 124 Tests. Von 13 Ableitungen (Interfaces, Basisklassen, abgeleitete Records) bleiben 3, genau die, die das PDF nennt (`IUpdateStorage` zweimal, `IUpdateService`); Gegenüberstellung in der README des Branches.
+
 - **8 Projekte für rund 600 Zeilen Code** (Vertrag, Client, Kern, Adapter, Webservice, Bootloader, 2 × Tests). Für die Probe hätten Server, Bootloader und Tests gereicht, mit Ordnern statt Projekten; die Architekturtests sichern die Regeln auch dann.
 - **Mehr Tests als Code:** rund 900 Testzeilen für 600 Zeilen Code. Dieselben Fälle wurden teils auf drei Ebenen geprüft (Service, API, Client); neun doppelte sind gestrichen. Was übrig ist, belegt je eine Vorgabe, Annahme oder ein Issue.
 - **JSON-Index mit zwei Sperren, `.tmp`-Tausch, Hintergrunddienst und Refresh-Route für vier Dateien à 500 KB.** Bei jeder Anfrage direkt zu hashen wäre schnell genug gewesen und hätte I4 gar nicht erst entstehen lassen.
