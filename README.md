@@ -14,6 +14,7 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | VS2 | `GET /api/apps/{app}/versions` (Tobias) |
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
 | VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) – zurückgestellt, erst Durchstich mit Pflichtteil |
+| VS5 | `POST /api/apps/refresh` liest die App-Verzeichnisse neu ein und schreibt den JSON-Index (Tobias) – später; Authentifizierung hinzufügen |
 | VD1 | Versionen im Dateisystem oder in relationaler DB, umschaltbar über `IUpdateStorage` |
 | VD2 | Auswahl per Konfigurationsschlüssel des UpdateService |
 | VD3 | `FilesystemUpdateStorage` umgesetzt und angebunden |
@@ -41,3 +42,9 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A13 | VS1, VS3 | ungültige Versionsnummer im Aufruf → `ArgumentException` → 400 | ✅ |
 | A14 | VS4 | Version existiert schon → Fehler (409), nie überschreiben | ✅ |
 | A15 | VS2 | unbekannte App → leere Liste statt 404 | ✅ |
+| A16 | VD3 | `FilesystemUpdateStorage` speichert je App einen JSON-Index (Versionen, Größen, SHA-256) unter `<Basispfad>/versionen.json`; beim Start per Schalter neu eingelesen | ✅ |
+| A17 | VD3 | Versionsordner mit ungültigem Namen (`neu`, `01.2`) wird übersprungen | ❓ |
+| A18 | VD3 | Apps in `appsettings.json` als Liste `{Name, Basispfad, Datei}`, Paket liegt unter `<Basispfad>/<Version>/<Datei>`; Ordner ohne Datei wird übersprungen | ✅ |
+| A19 | VS1–VS3 | App-Name wird in der Liste nachgeschlagen, nie in einen Pfad eingesetzt (Schutz vor `../`) | ✅ |
+| A20 | VS1–VS3 | App-Name ohne Unterscheidung von Groß- und Kleinschreibung | ❓ |
+| A21 | VD3 | JSON-Index fehlt und Schalter aus → Start ohne Fehler, App liefert eine leere Liste, bis der Index erzeugt ist (Schalter beim nächsten Start oder VS5) | ✅ |
