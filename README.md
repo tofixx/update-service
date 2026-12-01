@@ -2,6 +2,10 @@
 
 Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisystem / Datenbank).
 
+Gemeinsam für beide Seiten: `Updater.Vertrag` (`IUpdateService`, `UpdateInfo`, `UpdateRouten`, `Pruefsumme`) und `Updater.Client` (typisierter HTTP-Client für `IUpdateService`, nutzt der Bootloader).
+
+**Erster Download des Bootloaders** (Service läuft lokal): http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package
+
 ## Vertrag
 
 | ID | Vorgabe |
@@ -10,6 +14,7 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | VC2 | fragt den UpdateService nach neueren Versionen |
 | VC3 | lädt die neueste Version und kopiert sie auf den Client; prüft vorher die SHA-256 (Tobias) |
 | VC4 | startet die App und beendet sich |
+| VC5 | Bootloader ist selbst über den UpdateService herunterladbar, als App `Bootloader` über VS1–VS3 (Tobias) |
 | VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{Version, Größe, SHA-256}` oder 204 (Tobias) |
 | VS2 | `GET /api/apps/{app}/versions` (Tobias) |
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
@@ -22,7 +27,9 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | VQ1 | erst funktionsfähig, Codequalität mindestens an 1–2 Klassen |
 | VQ2 | Quellcode vor dem Abschluss an Alex (Mail oder GitHub) |
 
-## Dateispeicher
+## Dateispeicher (Server)
+
+Jede App hat einen eigenen Basispfad in `appsettings.Development.json`; darunter je Version ein Ordner mit genau der konfigurierten Datei.
 
 ```
 <Basispfad>                                  aus appsettings, je App
@@ -36,6 +43,49 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 └── 2.0.577.98\
     └── SampleApplication.exe
 ```
+
+Hier konkret, `<Basisverzeichnis>` ist der gemeinsame Ordner von Repo, SampleApplication und Bootloader (in `appsettings.Development.json` als absoluter Pfad eingetragen):
+
+```
+<Basisverzeichnis>\
+├── UpdateService\UpdateService\             dieses Repo
+├── SampleApplication\SampleApplication\     Basispfad App "SampleApplication" (entpacktes ZIP)
+│   ├── versionen.json
+│   └── <Version>\SampleApplication.exe
+└── Bootloader\                              Basispfad App "Bootloader"
+    ├── versionen.json
+    └── 1.0.0\Bootloader.exe                 aus dotnet publish (siehe Ausprobieren)
+```
+
+`versionen.json` (wird beim Start neu geschrieben, wenn `BeimStartEinlesen` an ist):
+
+```json
+[
+  { "Version": "1.0.172.5",  "Groesse": 546304, "Sha256": "bafc8e405e6ff3c2e623a219b2740453a81ee8866344724038e7ecf741e1be98" },
+  { "Version": "2.0.577.98", "Groesse": 546304, "Sha256": "36dd9f0454b1cf7e7f6553b165f217fd9fbdf1cce2e654b3becd73fbce410900" }
+]
+```
+
+## Auf dem Client
+
+Der Bootloader installiert neben sich selbst:
+
+```
+<Ordner mit Bootloader.exe>\
+├── Bootloader.exe
+├── bootloader.json                          optional: Server, App, Datei, Installationsordner
+└── SampleApplication\                       Installationsordner
+    ├── version.txt                          installierte Version, von Hand änderbar
+    └── SampleApplication.exe
+```
+
+## Ausprobieren
+
+1. Pfade in `UpdateWebService/appsettings.Development.json` anpassen.
+2. Bootloader veröffentlichen: `dotnet publish Bootloader -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o "<Bootloader-Basispfad>\1.0.0"`
+3. `UpdateWebService` starten (Profil `http`, Port 5150), Aufrufe in `UpdateWebService.http`.
+4. Bootloader herunterladen, z. B. `Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package -OutFile Bootloader.exe` (im Browser heißt die Datei `package`, dann umbenennen), und starten: legt `SampleApplication\version.txt` mit `0.0` an, lädt 2.0.577.98, prüft die SHA-256, startet die App.
+5. `version.txt` ändern (`1.0.172.5`, `abc`) oder den Service stoppen und den Bootloader erneut starten.
 
 ## Annahmen zur Besprechung
 
@@ -67,3 +117,20 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A22 | VS1, VS2, VC3 | SHA-256 als Hex-Text in Kleinbuchstaben (64 Zeichen) | ❓ |
 | A23 | VD3 | konfigurierter Basispfad fehlt → Einlesen schlägt mit Fehler fehl, statt still leer zu bleiben | ❓ |
 | A24 | VS1, VS2 | JSON-Felder in camelCase: `version`, `groesse`, `sha256` | ❓ |
+| A25 | VC1 | Installationsordner `<Bootloader-Ordner>\SampleApplication\`, Versionsdatei `version.txt` darin | ❓ |
+| A26 | VC1 | Einstellungen (Server, App, Datei, Installationsordner) als Standardwerte im Code, optional `bootloader.json` neben dem Bootloader | ❓ |
+| A27 | VC1 | App-Datei fehlt → fragt mit `0.0` wie bei der Erstinstallation | ❓ |
+| A28 | VC1 | Server lehnt die Version aus `version.txt` ab (400) → Abbruch mit Hinweis | ❓ |
+| A29 | VC3 | Prüfsumme falsch → Download verwerfen, installierte Version starten, sonst Abbruch | ❓ |
+| A30 | VC3 | App-Datei gesperrt (App läuft noch) → Abbruch mit Hinweis | ❓ |
+| A31 | VC2 | Server antwortet nicht binnen 5 s → gilt als nicht erreichbar | ❓ |
+| A32 | VC5 | Bootloader als framework-abhängige Einzeldatei (braucht .NET 10 auf dem Client) | ❓ |
+| A33 | VS3 | Download ohne Dateinamen (kein `Content-Disposition`); der Bootloader speichert selbst unter `<Datei>` | ❓ |
+
+## Historie
+
+| Datum | Was | Warum |
+|---|---|---|
+| 2026-12-01 | `Pruefsumme` nach `Updater.Vertrag`; Adapter und Bootloader rechnen damit | Das Hash-Format (A22) gehört zum Vertrag; vorher zwei Kopien, die auseinanderlaufen konnten |
+| 2026-12-01 | `UpdateRouten` im Vertrag, typisierter Client `Updater.Client`; Bootloader nutzt ihn statt eigener URLs und Statuscodes | Routen und Statuscodes nur an einer Stelle; Client-Tests laufen gegen die echte API und fangen Brüche zwischen Server und Bootloader |
+| 2026-12-01 | Fehler: Integrationstests zufällig rot. Die Test-Factory lud `appsettings.Development.json` mit, jeder Testhost las den echten Bootloader-Ordner ein, parallele Testklassen schrieben gleichzeitig dieselbe `versionen.json` (und in den echten Ordner). Lösung: Umgebung `Testing` in der Factory, `Testverzeichnis` räumt robust auf | Tests dürfen nur ihre eigenen Temp-Ordner kennen |

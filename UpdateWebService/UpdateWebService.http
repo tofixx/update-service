@@ -20,3 +20,10 @@ GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/2.0.577.98/packag
 
 ### VS3: unbekannte Version → 404
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/9.9/package
+
+### VC5: neueste Bootloader-Version
+GET {{UpdateWebService_HostAddress}}/api/apps/Bootloader/updates?currentVersion=0.0
+Accept: application/json
+
+### VC5: Bootloader herunterladen
+GET {{UpdateWebService_HostAddress}}/api/apps/Bootloader/versions/1.0.0/package
