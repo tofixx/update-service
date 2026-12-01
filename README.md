@@ -6,14 +6,14 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 
 | ID | Vorgabe |
 |---|---|
-| VC1 | Bootloader prüft die installierte Version |
+| VC1 | Bootloader prüft die installierte Version; liest sie aus einer Versionsdatei, die er selbst anlegt (Tobias) |
 | VC2 | fragt den UpdateService nach neueren Versionen |
 | VC3 | lädt die neueste Version und kopiert sie auf den Client; prüft vorher die SHA-256 (Tobias) |
 | VC4 | startet die App und beendet sich |
 | VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{Version, Größe, SHA-256}` oder 204 (Tobias) |
 | VS2 | `GET /api/apps/{app}/versions` (Tobias) |
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
-| VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) |
+| VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) – zurückgestellt, erst Durchstich mit Pflichtteil |
 | VD1 | Versionen im Dateisystem oder in relationaler DB, umschaltbar über `IUpdateStorage` |
 | VD2 | Auswahl per Konfigurationsschlüssel des UpdateService |
 | VD3 | `FilesystemUpdateStorage` umgesetzt und angebunden |
@@ -32,7 +32,12 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A4 | VC1, VS1 | fehlende Teile zählen als 0 (`1.0` = `1.0.0`) | ❓ |
 | A5 | VC1, VS1 | jeder Teil passt in einen `int` | ❓ |
 | A6 | VC1 | Server nicht erreichbar → letzte lokale Version starten | ❓ |
-| A7 | VS4 | Verwaltung gehört zum Umfang | ❓ |
+| A7 | VS4 | Verwaltung gehört nicht zum Durchstich | ✅ |
 | A8 | VD2 | unbekannter Speicherwert → Start schlägt fehl | ❓ |
 | A9 | VD1 | `DatabaseUpdateStorage` nur als Gerüst | ❓ |
 | A10 | – | Server hexagonal, Bootloader flach mit testbarer Update-Entscheidung | ❓ |
+| A11 | VC1, VS1 | Versionsdatei fehlt → Bootloader legt sie mit `0.0` an (Erstinstallation); Inhalt von Hand änderbar zum Ausprobieren | ✅ |
+| A12 | VS1–VS3 | Parameter `app` bleibt, passend zur Ordnerstruktur `<App>/<Version>` | ✅ |
+| A13 | VS1, VS3 | ungültige Versionsnummer im Aufruf → `ArgumentException` → 400 | ✅ |
+| A14 | VS4 | Version existiert schon → Fehler (409), nie überschreiben | ✅ |
+| A15 | VS2 | unbekannte App → leere Liste statt 404 | ✅ |
