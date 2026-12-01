@@ -5,7 +5,7 @@ using Updater.Vertrag;
 using UpdateWebService.Adapter;
 using UpdateWebService.Controllers;
 using UpdateWebService.Kern.Anwendung;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
 namespace UpdateWebServiceTests.Architektur;
 
@@ -33,13 +33,6 @@ public class ArchitekturTests
         => AssertErfuellt(Types.InAssembly(Kern)
             .That().ResideInNamespace("UpdateWebService.Kern.Domaene")
             .ShouldNot().HaveDependencyOnAny("UpdateWebService.Kern.Anwendung", "Updater.Vertrag")
-            .GetResult());
-
-    [Fact]
-    public void Werte_kennen_die_Regeln_nicht()
-        => AssertErfuellt(Types.InAssembly(Kern)
-            .That().ResideInNamespace("UpdateWebService.Kern.Domaene.Werte")
-            .ShouldNot().HaveDependencyOn("UpdateWebService.Kern.Domaene.Regeln")
             .GetResult());
 
     [Fact]

@@ -90,14 +90,6 @@ public sealed class StorageRegistrierungTests : IDisposable
     public void Wirft_ohne_Speicherangabe()
         => Assert.Throws<InvalidOperationException>(() => Dienste());
 
-    [Fact, Trait("Annahme", "A18")]
-    public void Liest_die_Apps_aus_der_Konfiguration()
-    {
-        var app = Assert.Single(DateisystemDienste(false).GetRequiredService<DateisystemOptionen>().Apps);
-
-        Assert.Equal(new DateisystemApp("SampleApplication", _verzeichnis.Pfad, "SampleApplication.exe"), app);
-    }
-
     [Fact, Trait("Annahme", "A16")]
     public async Task Liest_beim_Start_ein_wenn_der_Schalter_an_ist()
     {

@@ -1,6 +1,6 @@
 # UpdateService – Application Updater
 
-Bootloader (Client) → UpdateWebService (Server) → `IUpdateStorage` (Dateisystem / Datenbank). Außen 3-Tier, innen hexagonal: Der Kern kennt weder ASP.NET noch Dateipfade. Gemeinsam für Server und Bootloader sind nur der Vertrag (`Updater.Vertrag`) und ein typisierter Client (`Updater.Client`). 127 Tests, testgetrieben gebaut.
+Bootloader (Client) → UpdateWebService (Server) → `IUpdateStorage` (Dateisystem / Datenbank). Außen 3-Tier, innen hexagonal: Der Kern kennt weder ASP.NET noch Dateipfade. Gemeinsam für Server und Bootloader sind nur der Vertrag (`Updater.Vertrag`) und ein typisierter Client (`Updater.Client`). 123 Tests, testgetrieben gebaut.
 
 **Erster Download des Bootloaders** (Service läuft lokal): http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package
 

@@ -21,3 +21,4 @@
 | 2026-12-01 | Rückblick `docs/rueckblick.md`: überflüssiger Code, zu hoher Architekturaufwand (nicht YAGNI), Erkenntnisse zum KI-Einsatz, Fragen fürs Abschlussgespräch | Ehrliche Einordnung als Grundlage fürs Gespräch |
 | 2026-12-01 | Vorschlag VC6: Bootloader aktualisiert sich selbst (Ablauf mit Umbenennen der laufenden EXE, offene Fragen) im Rückblick | Nächster sinnvoller Schritt, nutzt VC5 und die vorhandenen Routen |
 | 2026-12-01 | Toten Code entfernt: `UpdateRouten.AktualisierenFuer` (nie aufgerufen) und `Pruefsumme.Berechne(byte[])` (nur vom Test-Fake genutzt) | Kein ungenutzter oder nur für Tests vorhandener Code im Vertrag |
+| 2026-12-01 | Aufräumen nach Rückblick: `Domaene/Werte` und `Domaene/Regeln` zu einem Ordner `Domaene` zusammengelegt (samt Architekturregel), drei doppelte Tests gestrichen; `IUpdateVerwaltung` bewusst behalten | Weniger Struktur für zwei kleine Typen; jeder verbleibende Test belegt eine Vorgabe, Annahme oder ein Issue |

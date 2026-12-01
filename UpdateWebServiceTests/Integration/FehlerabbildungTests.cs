@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Updater.Client;
 using UpdateWebService.Kern.Anwendung;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
 namespace UpdateWebServiceTests.Integration;
 

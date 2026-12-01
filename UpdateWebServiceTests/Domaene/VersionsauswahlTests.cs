@@ -1,7 +1,6 @@
-using UpdateWebService.Kern.Domaene.Regeln;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
-namespace UpdateWebServiceTests.Domaene.Regeln;
+namespace UpdateWebServiceTests.Domaene;
 
 public class VersionsauswahlTests
 {

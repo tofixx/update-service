@@ -6,17 +6,21 @@ Ehrliche Einordnung nach dem Durchstich: Struktur und Tests waren mir wichtig, d
 
 ## Was raus kann
 
-Toter Code (`UpdateRouten.AktualisierenFuer`, nie aufgerufen) und Test-Code im Vertrag (`Pruefsumme.Berechne(byte[])`, nur vom Test-Fake genutzt) sind bereits entfernt. Übrig sind:
+Bereits entfernt:
 
 | Stelle | Befund |
 |---|---|
-| Aufteilung `Domaene/Werte` + `Domaene/Regeln` | eigene Namespaces und eine Architekturregel für zwei Typen mit 2 und 7 Zeilen |
-| `IUpdateVerwaltung` als eigenes Interface | eine Methode, nur der Controller nutzt sie, der Bootloader nie |
+| `UpdateRouten.AktualisierenFuer` | toter Code, nie aufgerufen |
+| `Pruefsumme.Berechne(byte[])` | Test-Code im Vertrag, nur vom Test-Fake genutzt; der Fake rechnet den Hash jetzt selbst |
+| Aufteilung `Domaene/Werte` + `Domaene/Regeln` | eigene Namespaces und eine Architekturregel für zwei Typen mit 2 und 7 Zeilen; jetzt ein Ordner `Domaene` |
+| drei doppelte Tests | Index als JSON geschrieben, Hash-Format im Adapter, Apps aus der Konfiguration gelesen: jeweils schon durch andere Tests belegt |
+
+Bewusst geblieben: `IUpdateVerwaltung` (eine Methode, nur der Controller nutzt sie). In `IUpdateService` müsste auch der Client im Bootloader den Refresh umsetzen; das wäre mehr Code statt weniger.
 
 ## Wo der Architekturaufwand zu hoch ist (nicht YAGNI)
 
 - **8 Projekte für rund 600 Zeilen Code** (Vertrag, Client, Kern, Adapter, Webservice, Bootloader, 2 × Tests). Für die Probe hätten Server, Bootloader und Tests gereicht, mit Ordnern statt Projekten; die Architekturtests sichern die Regeln auch dann.
-- **Mehr Tests als Code:** rund 930 Testzeilen für 610 Zeilen Code. Dieselben Fälle werden teils auf drei Ebenen geprüft (Service, API, Client). Sechs doppelte sind schon gestrichen, es ginge weiter.
+- **Mehr Tests als Code:** rund 900 Testzeilen für 600 Zeilen Code. Dieselben Fälle wurden teils auf drei Ebenen geprüft (Service, API, Client); neun doppelte sind gestrichen. Was übrig ist, belegt je eine Vorgabe, Annahme oder ein Issue.
 - **JSON-Index mit zwei Sperren, `.tmp`-Tausch, Hintergrunddienst und Refresh-Route für vier Dateien à 500 KB.** Bei jeder Anfrage direkt zu hashen wäre schnell genug gewesen und hätte I4 gar nicht erst entstehen lassen.
 - **Zehn Architekturregeln** für diese Größe sind viel; sie kosten aber wenig und zeigen die Absicht.
 

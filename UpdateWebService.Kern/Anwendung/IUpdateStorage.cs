@@ -1,4 +1,4 @@
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
 namespace UpdateWebService.Kern.Anwendung;
 

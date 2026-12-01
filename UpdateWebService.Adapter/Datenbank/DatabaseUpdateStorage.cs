@@ -1,5 +1,5 @@
 using UpdateWebService.Kern.Anwendung;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
 namespace UpdateWebService.Adapter.Datenbank;
 

@@ -1,6 +1,5 @@
 using Updater.Vertrag;
-using UpdateWebService.Kern.Domaene.Regeln;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
 namespace UpdateWebService.Kern.Anwendung;
 

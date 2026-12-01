@@ -1,6 +1,6 @@
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 
-namespace UpdateWebService.Kern.Domaene.Regeln;
+namespace UpdateWebService.Kern.Domaene;
 
 public static class Versionsauswahl
 {

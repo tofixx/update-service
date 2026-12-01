@@ -1,6 +1,6 @@
 using UpdateWebService.Adapter.Dateisystem;
 using UpdateWebService.Kern.Anwendung;
-using UpdateWebService.Kern.Domaene.Werte;
+using UpdateWebService.Kern.Domaene;
 using UpdateWebServiceTests.Anwendung;
 
 namespace UpdateWebServiceTests.Adapter.Dateisystem;
@@ -40,17 +40,6 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
         => (await storage.VersionenAsync(app)).Select(p => p.Version.ToString()).Order();
 
     public void Dispose() => _verzeichnis.Dispose();
-
-    [Fact, Trait("Annahme", "A16")]
-    public async Task Einlesen_schreibt_den_Index_als_JSON()
-    {
-        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
-
-        await EingelesenerStorageAsync();
-
-        var index = await File.ReadAllTextAsync(Path.Combine(_verzeichnis.Pfad, "versionen.json"));
-        Assert.Contains("2.0.577.98", index);
-    }
 
     [Fact, Trait("Annahme", "A16")]
     public async Task Liest_den_gespeicherten_Index_ohne_neu_einzulesen()
@@ -119,15 +108,6 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
         Assert.Equal(["2.0.577.98"], await VersionenAsync(await EingelesenerStorageAsync(), "sampleapplication"));
     }
 
-    [Fact, Trait("Annahme", "A22")]
-    public async Task Speichert_den_Hash_als_Hex_in_Kleinbuchstaben()
-    {
-        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
-
-        var paket = Assert.Single(await (await EingelesenerStorageAsync()).VersionenAsync(App));
-
-        Assert.Matches("^[0-9a-f]{64}$", paket.Sha256);
-    }
 
     [Fact, Trait("Annahme", "A23")]
     public async Task Einlesen_scheitert_bei_fehlendem_Basispfad()
