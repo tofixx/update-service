@@ -6,10 +6,10 @@ Ehrliche Einordnung nach dem Durchstich: Struktur und Tests waren mir wichtig, d
 
 ## Was raus kann
 
+Toter Code (`UpdateRouten.AktualisierenFuer`, nie aufgerufen) und Test-Code im Vertrag (`Pruefsumme.Berechne(byte[])`, nur vom Test-Fake genutzt) sind bereits entfernt. Übrig sind:
+
 | Stelle | Befund |
 |---|---|
-| `UpdateRouten.AktualisierenFuer` | toter Code: weder Code noch Tests rufen ihn auf |
-| `Pruefsumme.Berechne(byte[])` | steht im Vertrag, wird aber nur vom Test-Fake genutzt: Test-Code im Produktivvertrag |
 | Aufteilung `Domaene/Werte` + `Domaene/Regeln` | eigene Namespaces und eine Architekturregel für zwei Typen mit 2 und 7 Zeilen |
 | `IUpdateVerwaltung` als eigenes Interface | eine Methode, nur der Controller nutzt sie, der Bootloader nie |
 
@@ -56,6 +56,6 @@ Voraussetzung: je Veröffentlichung eine neue Versionsnummer (I3). Offene Fragen
 
 ## Mit mehr Zeit
 
-- Projekte zusammenlegen, Index streichen, solange keine Last bekannt ist; die beiden toten Stellen oben entfernen.
+- Projekte zusammenlegen, Index streichen, solange keine Last bekannt ist.
 - Security-Review: Authentifizierung für den Refresh, HTTPS, Signatur der Pakete, Rate-Limiting.
 - Den Test mit der echten SampleApplication automatisieren.

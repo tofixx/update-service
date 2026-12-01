@@ -1,4 +1,4 @@
-using Updater.Vertrag;
+using System.Security.Cryptography;
 using UpdateWebService.Kern.Anwendung;
 using UpdateWebService.Kern.Domaene.Werte;
 
@@ -10,7 +10,7 @@ internal sealed class UpdateStorageFake : IUpdateStorage
 
     public UpdateStorageFake Mit(string app, string version, byte[] inhalt)
     {
-        var paket = new Paketversion(Version.Parse(version), inhalt.Length, Pruefsumme.Berechne(inhalt));
+        var paket = new Paketversion(Version.Parse(version), inhalt.Length, Convert.ToHexStringLower(SHA256.HashData(inhalt)));
         if (!_apps.TryGetValue(app, out var pakete)) _apps[app] = pakete = [];
         pakete.Add((paket, inhalt));
         return this;

@@ -20,3 +20,4 @@
 | 2026-12-01 | README auf die Kernfunktionen gekürzt, Details (Annahmen, Issues, Testmatrix, Ablage, Historie) wortgleich nach `docs/` verschoben | Fokus auf die Aufgabe statt auf Infrastruktur; nichts geht verloren |
 | 2026-12-01 | Rückblick `docs/rueckblick.md`: überflüssiger Code, zu hoher Architekturaufwand (nicht YAGNI), Erkenntnisse zum KI-Einsatz, Fragen fürs Abschlussgespräch | Ehrliche Einordnung als Grundlage fürs Gespräch |
 | 2026-12-01 | Vorschlag VC6: Bootloader aktualisiert sich selbst (Ablauf mit Umbenennen der laufenden EXE, offene Fragen) im Rückblick | Nächster sinnvoller Schritt, nutzt VC5 und die vorhandenen Routen |
+| 2026-12-01 | Toten Code entfernt: `UpdateRouten.AktualisierenFuer` (nie aufgerufen) und `Pruefsumme.Berechne(byte[])` (nur vom Test-Fake genutzt) | Kein ungenutzter oder nur für Tests vorhandener Code im Vertrag |

@@ -14,8 +14,4 @@ public class PruefsummeTests
 
         Assert.Equal(Abc, await Pruefsumme.BerechneAsync(inhalt));
     }
-
-    [Fact, Trait("Annahme", "A22")]
-    public void Berechnet_fuer_Bytes_dasselbe_wie_fuer_einen_Stream()
-        => Assert.Equal(Abc, Pruefsumme.Berechne(Encoding.ASCII.GetBytes("abc")));
 }

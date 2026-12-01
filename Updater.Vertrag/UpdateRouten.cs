@@ -18,9 +18,6 @@ public static class UpdateRouten
     public static string PaketFuer(string app, string version)
         => $"{BasisFuer(app)}/{Paket.Replace("{version}", Uri.EscapeDataString(version))}";
 
-    public static string AktualisierenFuer(string app)
-        => $"{BasisFuer(app)}/{Aktualisieren}";
-
     private static string BasisFuer(string app)
         => Basis.Replace("{app}", Uri.EscapeDataString(app));
 }
