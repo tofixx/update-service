@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Bootloader;
 
 namespace BootloaderTests;
@@ -20,6 +21,22 @@ public sealed class DateisperreTests : IDisposable
         using var offen = new FileStream(_datei, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         Assert.True(Dateisperre.IstGesperrt(_datei));
+    }
+
+    [Fact, Trait("Issue", "I5")]
+    public void Meldet_eine_laufende_Exe_als_gesperrt()
+    {
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), _datei, overwrite: true);
+        using var app = Process.Start(new ProcessStartInfo(_datei, "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        try
+        {
+            Assert.True(Dateisperre.IstGesperrt(_datei));
+        }
+        finally
+        {
+            app.Kill();
+            app.WaitForExit();
+        }
     }
 
     [Fact, Trait("Issue", "I5")]

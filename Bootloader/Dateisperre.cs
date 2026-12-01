@@ -2,20 +2,23 @@ namespace Bootloader;
 
 public static class Dateisperre
 {
+    private const int SharingViolation = unchecked((int)0x80070020);
+    private const int LockViolation = unchecked((int)0x80070021);
+
     public static bool IstGesperrt(string pfad)
     {
         try
         {
-            using var _ = new FileStream(pfad, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            using var _ = new FileStream(pfad, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             return false;
         }
-        catch (Exception fehler) when (fehler is FileNotFoundException or DirectoryNotFoundException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-        catch (IOException)
+        catch (IOException fehler) when (fehler.HResult is SharingViolation or LockViolation)
         {
             return true;
+        }
+        catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 }
