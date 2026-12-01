@@ -38,7 +38,7 @@ internal static class Program
         var version = Updateentscheidung.ZuPruefendeVersion(await File.ReadAllTextAsync(versionsdatei), appVorhanden);
         Console.WriteLine($"{einstellungen.App}: installiert {(appVorhanden ? version : "nichts")}, frage {einstellungen.Server}");
 
-        return new Installation(appDatei, versionsdatei, version, appVorhanden, appVorhanden && LaeuftBereits(appDatei));
+        return new Installation(appDatei, versionsdatei, version, appVorhanden, appVorhanden && Dateisperre.IstGesperrt(appDatei));
     }
 
     private static async Task<Serverantwort> FrageServerAsync(IUpdateService updateService, Einstellungen einstellungen, Installation installation)
@@ -124,26 +124,6 @@ internal static class Program
 
     private static Schritt NichtErreichbar(string grund, Installation installation)
         => Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(grund), installation.AppVorhanden, installation.AppLaeuft);
-
-    private static bool LaeuftBereits(string pfad)
-    {
-        foreach (var prozess in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(pfad)))
-        {
-            using (prozess)
-            {
-                try
-                {
-                    if (string.Equals(prozess.MainModule?.FileName, pfad, StringComparison.OrdinalIgnoreCase))
-                        return true;
-                }
-                catch (Exception fehler) when (fehler is System.ComponentModel.Win32Exception or InvalidOperationException)
-                {
-                }
-            }
-        }
-
-        return false;
-    }
 
     private static void WarteAufTaste()
     {
