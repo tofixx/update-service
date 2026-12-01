@@ -25,3 +25,4 @@
 | 2026-12-01 | Bei einem Abbruch bleibt die Konsole immer offen bis zum Tastendruck, auch im Release-Build (A37) | Im Fehlerfall muss der Grund lesbar bleiben; der normale Start beendet sich im Release weiter sofort |
 | 2026-12-01 | Vorschlag VC7: Start mit bestimmter Version (`--version`) und Schalter für Auto-Update (`--auto-update false`), Einbau über VS2 und eine weitere Eingabe in der Entscheidungstabelle | Optionales Feature für Tests, Offline-Betrieb und gezielte Rücksprünge; zugleich die einfachere Alternative zur Server-Infrastruktur (Index, Sperren, Refresh) |
 | 2026-12-01 | VS0 auf ✅: „Verwaltung“ als Einlesen und Verwalten der abgelegten Versionen ausgelegt (VS5), Hochladen über die API (VS4) als optional | Das PDF verlangt keinen Upload ausdrücklich; Auslegung im Gespräch klären |
+| 2026-12-01 | Architekturregeln als eigene Übersicht `docs/architektur.md` | Die neun Regeln und ihr Zweck auf einen Blick fürs Gespräch |

@@ -89,6 +89,7 @@ Jede App hat einen eigenen Basispfad (`appsettings.Development.json`), darunter 
 | Datei | Inhalt |
 |---|---|
 | [docs/rueckblick.md](docs/rueckblick.md) | Rückblick: Aufwand, KI-Einsatz, Fragen fürs Abschlussgespräch |
+| [docs/architektur.md](docs/architektur.md) | die neun Architekturregeln (NetArchTest) und was sie sichern |
 | [docs/annahmen.md](docs/annahmen.md) | alle Annahmen A1–A39 mit Status |
 | [docs/issues.md](docs/issues.md) | offene Punkte und bekannte Issues I1–I15 |
 | [docs/testmatrix.md](docs/testmatrix.md) | Ende-zu-Ende-Test des Bootloaders (18 Fälle) |
