@@ -1,0 +1,50 @@
+# Rückblick fürs Abschlussgespräch
+
+[← README](../README.md)
+
+Ehrliche Einordnung nach dem Durchstich: Struktur und Tests waren mir wichtig, dabei war ich nicht ganz YAGNI. Die Punkte unten nehme ich ins Gespräch mit.
+
+## Was raus kann
+
+| Stelle | Befund |
+|---|---|
+| `UpdateRouten.AktualisierenFuer` | toter Code: weder Code noch Tests rufen ihn auf |
+| `Pruefsumme.Berechne(byte[])` | steht im Vertrag, wird aber nur vom Test-Fake genutzt: Test-Code im Produktivvertrag |
+| Aufteilung `Domaene/Werte` + `Domaene/Regeln` | eigene Namespaces und eine Architekturregel für zwei Typen mit 2 und 7 Zeilen |
+| `IUpdateVerwaltung` als eigenes Interface | eine Methode, nur der Controller nutzt sie, der Bootloader nie |
+
+## Wo der Architekturaufwand zu hoch ist (nicht YAGNI)
+
+- **8 Projekte für rund 600 Zeilen Code** (Vertrag, Client, Kern, Adapter, Webservice, Bootloader, 2 × Tests). Für die Probe hätten Server, Bootloader und Tests gereicht, mit Ordnern statt Projekten; die Architekturtests sichern die Regeln auch dann.
+- **Mehr Tests als Code:** rund 930 Testzeilen für 610 Zeilen Code. Dieselben Fälle werden teils auf drei Ebenen geprüft (Service, API, Client). Sechs doppelte sind schon gestrichen, es ginge weiter.
+- **JSON-Index mit zwei Sperren, `.tmp`-Tausch, Hintergrunddienst und Refresh-Route für vier Dateien à 500 KB.** Bei jeder Anfrage direkt zu hashen wäre schnell genug gewesen und hätte I4 gar nicht erst entstehen lassen.
+- **Zehn Architekturregeln** für diese Größe sind viel; sie kosten aber wenig und zeigen die Absicht.
+
+## Was ich für angemessen halte
+
+- Port `IUpdateStorage` mit Dateisystem-Adapter und Datenbank-Gerüst (von der Aufgabe verlangt).
+- Gemeinsamer Vertragstest für Fake und Dateisystem.
+- `Main` in fünf Zeilen und die Entscheidungstabelle im Bootloader (fehlt / vorhanden / läuft × Serverantwort).
+- Nur kanonische Versionen (`text == version.ToString()`), damit Ordner, Index und URL dieselbe Schreibweise haben.
+- Erkennung der laufenden App über die Dateisperre der EXE.
+
+## Erkenntnisse zum KI-Einsatz
+
+- **KI baut gern selbst, was das Framework schon kann.** Deutlichstes Beispiel: eigener Typ `Versionsnummer` statt `System.Version`; im Feedback richtig erkannt.
+- **KI neigt zu viel Robustheit und Infrastruktur** (Index, Sperren, viele Projekte). Ohne klare Anforderungen wird schnell „vorsorglich“ gebaut.
+- **Gegenmittel, die gewirkt haben:** Annahmen ausdrücklich machen und mit Tests verknüpfen (Traits), ein zweiter, unabhängiger Review-Agent, und echte Ende-zu-Ende-Tests. Der echte Netzabbruch zeigte eine Fehlervariante (`IOException` mit `SocketException`), die selbst das Review nur vermutet hatte.
+
+## Fragen an Alex
+
+- **Was würdest du an meiner Stelle anders machen?**
+- Wie viel Struktur erwartet ihr bei einer Aufgabe dieser Größe, und wo war es dir zu viel?
+- Größe, Last, Anzahl der Clients: Braucht es Index und Caching überhaupt?
+- Installierte Version aus `version.txt` oder aus der Dateiversion der EXE (A38)?
+- Wie wichtig ist die Verwaltung, also das Hochladen neuer Versionen (VS4)?
+- Soll sich der Bootloader selbst aktualisieren? Braucht es eine Signatur statt nur einer Prüfsumme?
+
+## Mit mehr Zeit
+
+- Projekte zusammenlegen, Index streichen, solange keine Last bekannt ist; die beiden toten Stellen oben entfernen.
+- Security-Review: Authentifizierung für den Refresh, HTTPS, Signatur der Pakete, Rate-Limiting.
+- Den Test mit der echten SampleApplication automatisieren.
