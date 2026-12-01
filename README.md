@@ -49,7 +49,7 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A5 | VC1, VS1 | jeder Teil passt in einen `int` | ❓ |
 | A6 | VC1 | Server nicht erreichbar → letzte lokale Version starten | ❓ |
 | A7 | VS4 | Verwaltung gehört nicht zum Durchstich | ✅ |
-| A8 | VD2 | unbekannter Speicherwert → Start schlägt fehl | ❓ |
+| A8 | VD2 | `UpdateStorage:Provider` ist `Filesystem` oder `Database` (genau so geschrieben); unbekannt oder leer → Start schlägt fehl | ❓ |
 | A9 | VD1 | `DatabaseUpdateStorage` nur als Gerüst | ❓ |
 | A10 | – | Server hexagonal, Bootloader flach mit testbarer Update-Entscheidung | ❓ |
 | A11 | VC1, VS1 | Versionsdatei fehlt → Bootloader legt sie mit `0.0` an (Erstinstallation); Inhalt von Hand änderbar zum Ausprobieren | ✅ |

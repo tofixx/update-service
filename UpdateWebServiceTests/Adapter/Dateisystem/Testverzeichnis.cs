@@ -4,7 +4,7 @@ internal sealed class Testverzeichnis : IDisposable
 {
     public string Pfad { get; } = Directory.CreateTempSubdirectory("updater-tests-").FullName;
 
-    public void Lege(string ordner, string datei, byte[] inhalt)
+    public void Erstelle(string ordner, string datei, byte[] inhalt)
     {
         var verzeichnis = Directory.CreateDirectory(Path.Combine(Pfad, ordner));
         File.WriteAllBytes(Path.Combine(verzeichnis.FullName, datei), inhalt);

@@ -11,7 +11,7 @@ public sealed class FilesystemUpdateStorageVertragTests : UpdateStorageVertragTe
 
     protected override async Task<IUpdateStorage> ErzeugeAsync(params (string Version, byte[] Inhalt)[] versionen)
     {
-        foreach (var (version, inhalt) in versionen) _verzeichnis.Lege(version, $"{App}.exe", inhalt);
+        foreach (var (version, inhalt) in versionen) _verzeichnis.Erstelle(version, $"{App}.exe", inhalt);
         var storage = new FilesystemUpdateStorage(new DateisystemOptionen { Apps = [new(App, _verzeichnis.Pfad, $"{App}.exe")] });
         await storage.EinlesenAsync();
         return storage;
@@ -44,7 +44,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A16")]
     public async Task Einlesen_schreibt_den_Index_als_JSON()
     {
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         await EingelesenerStorageAsync();
 
@@ -55,9 +55,9 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A16")]
     public async Task Liest_den_gespeicherten_Index_ohne_neu_einzulesen()
     {
-        _verzeichnis.Lege("1.0.172.5", Datei, [1]);
+        _verzeichnis.Erstelle("1.0.172.5", Datei, [1]);
         await EingelesenerStorageAsync();
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         Assert.Equal(["1.0.172.5"], await VersionenAsync(Storage()));
     }
@@ -65,7 +65,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A21")]
     public async Task Liefert_ohne_Index_eine_leere_Liste()
     {
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         Assert.Empty(await Storage().VersionenAsync(App));
     }
@@ -73,9 +73,9 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A17")]
     public async Task Ueberspringt_Ordner_mit_ungueltigem_Namen()
     {
-        _verzeichnis.Lege("neu", Datei, [1]);
-        _verzeichnis.Lege("01.2", Datei, [1]);
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("neu", Datei, [1]);
+        _verzeichnis.Erstelle("01.2", Datei, [1]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         Assert.Equal(["2.0.577.98"], await VersionenAsync(await EingelesenerStorageAsync()));
     }
@@ -83,8 +83,8 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A18")]
     public async Task Ueberspringt_Ordner_ohne_Paketdatei()
     {
-        _verzeichnis.Lege("1.0.172.5", "Andere.exe", [1]);
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("1.0.172.5", "Andere.exe", [1]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         Assert.Equal(["2.0.577.98"], await VersionenAsync(await EingelesenerStorageAsync()));
     }
@@ -92,7 +92,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A19")]
     public async Task Liefert_nichts_fuer_App_ausserhalb_der_Liste()
     {
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
         var storage = await EingelesenerStorageAsync();
 
         Assert.Empty(await storage.VersionenAsync($"../{App}"));
@@ -102,7 +102,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A20")]
     public async Task Findet_die_App_ohne_Unterscheidung_von_Gross_und_Kleinschreibung()
     {
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         Assert.Equal(["2.0.577.98"], await VersionenAsync(await EingelesenerStorageAsync(), "sampleapplication"));
     }
@@ -110,7 +110,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
     [Fact, Trait("Annahme", "A22")]
     public async Task Speichert_den_Hash_als_Hex_in_Kleinbuchstaben()
     {
-        _verzeichnis.Lege("2.0.577.98", Datei, [1, 2, 3]);
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
 
         var paket = Assert.Single(await (await EingelesenerStorageAsync()).VersionenAsync(App));
 
