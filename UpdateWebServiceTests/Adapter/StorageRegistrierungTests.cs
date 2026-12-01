@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using UpdateWebService.Adapter;
 using UpdateWebService.Adapter.Datenbank;
 using UpdateWebService.Adapter.Dateisystem;
@@ -33,6 +34,42 @@ public sealed class StorageRegistrierungTests : IDisposable
     private static async Task StarteAsync(IServiceProvider dienste)
     {
         foreach (var dienst in dienste.GetServices<IHostedService>()) await dienst.StartAsync(CancellationToken.None);
+    }
+
+    [Theory, Trait("Issue", "I8")]
+    [InlineData("Name", "")]
+    [InlineData("Basispfad", "")]
+    [InlineData("Datei", " ")]
+    public void Lehnt_unvollstaendige_App_Konfiguration_ab(string feld, string wert)
+    {
+        var werte = new Dictionary<string, string>
+        {
+            ["UpdateStorage:Provider"] = "Filesystem",
+            ["UpdateStorage:Dateisystem:Apps:0:Name"] = "SampleApplication",
+            ["UpdateStorage:Dateisystem:Apps:0:Basispfad"] = _verzeichnis.Pfad,
+            ["UpdateStorage:Dateisystem:Apps:0:Datei"] = "SampleApplication.exe",
+        };
+        werte[$"UpdateStorage:Dateisystem:Apps:0:{feld}"] = wert;
+
+        var fehler = Assert.Throws<OptionsValidationException>(
+            () => Dienste(werte.Select(w => (w.Key, w.Value)).ToArray()).GetRequiredService<IUpdateStorage>());
+
+        Assert.Contains(feld, fehler.Message);
+    }
+
+    [Fact, Trait("Issue", "I8")]
+    public void Lehnt_doppelte_App_Namen_ab()
+    {
+        var fehler = Assert.Throws<OptionsValidationException>(() => Dienste(
+            ("UpdateStorage:Provider", "Filesystem"),
+            ("UpdateStorage:Dateisystem:Apps:0:Name", "SampleApplication"),
+            ("UpdateStorage:Dateisystem:Apps:0:Basispfad", _verzeichnis.Pfad),
+            ("UpdateStorage:Dateisystem:Apps:0:Datei", "SampleApplication.exe"),
+            ("UpdateStorage:Dateisystem:Apps:1:Name", "sampleapplication"),
+            ("UpdateStorage:Dateisystem:Apps:1:Basispfad", _verzeichnis.Pfad),
+            ("UpdateStorage:Dateisystem:Apps:1:Datei", "Andere.exe")).GetRequiredService<IUpdateStorage>());
+
+        Assert.Contains("sampleapplication", fehler.Message);
     }
 
     [Fact, Trait("Vertrag", "VD2")]

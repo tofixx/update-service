@@ -31,7 +31,7 @@ public class UpdateServiceTests
     [InlineData("1.2.3.4.5")]
     [InlineData("2147483648.0")]
     public async Task Wirft_bei_ungueltiger_installierter_Version(string installiert)
-        => await Assert.ThrowsAsync<ArgumentException>(
+        => await Assert.ThrowsAsync<UngueltigeVersionFehler>(
             () => ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, installiert));
 
     [Theory, Trait("Annahme", "A2")]
@@ -39,7 +39,7 @@ public class UpdateServiceTests
     [InlineData("2.0.577.098")]
     [InlineData(" 2.0.577.98")]
     public async Task Wirft_bei_nicht_kanonischer_Schreibweise(string installiert)
-        => await Assert.ThrowsAsync<ArgumentException>(
+        => await Assert.ThrowsAsync<UngueltigeVersionFehler>(
             () => ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, installiert));
 
     [Fact, Trait("Annahme", "A2")]
@@ -89,7 +89,7 @@ public class UpdateServiceTests
 
     [Fact, Trait("Annahme", "A13")]
     public async Task Wirft_bei_ungueltiger_Version()
-        => await Assert.ThrowsAsync<ArgumentException>(
+        => await Assert.ThrowsAsync<UngueltigeVersionFehler>(
             () => ServiceMitBeispielversionen().PaketAsync(App, "abc"));
 
     [Fact, Trait("Vertrag", "VS5")]

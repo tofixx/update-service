@@ -49,7 +49,7 @@ public sealed class UpdateServiceClient(HttpClient http) : IUpdateService
         if (antwort.StatusCode == HttpStatusCode.BadRequest)
         {
             var problem = await antwort.Content.ReadFromJsonAsync<Problem>(ct);
-            throw new ArgumentException(problem?.Detail ?? problem?.Title ?? "Ungültige Anfrage.");
+            throw new UngueltigeVersionFehler(problem?.Detail ?? problem?.Title ?? "Ungültige Anfrage.");
         }
 
         antwort.EnsureSuccessStatusCode();

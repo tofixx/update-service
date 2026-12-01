@@ -8,7 +8,7 @@ public sealed class UpdateService(IUpdateStorage storage) : IUpdateService, IUpd
 {
     public async Task<UpdateInfo?> PruefeAufUpdateAsync(string app, string installierteVersion, CancellationToken ct = default)
     {
-        var installiert = Lies(installierteVersion, nameof(installierteVersion));
+        var installiert = Lies(installierteVersion);
         var neueste = Versionsauswahl.NeuesteNach(await storage.VersionenAsync(app, ct), installiert);
         return neueste is null ? null : AlsUpdateInfo(neueste);
     }
@@ -17,7 +17,7 @@ public sealed class UpdateService(IUpdateStorage storage) : IUpdateService, IUpd
         => (await storage.VersionenAsync(app, ct)).OrderBy(paket => paket.Version).Select(AlsUpdateInfo).ToList();
 
     public Task<Stream?> PaketAsync(string app, string version, CancellationToken ct = default)
-        => storage.PaketAsync(app, Lies(version, nameof(version)), ct);
+        => storage.PaketAsync(app, Lies(version), ct);
 
     public async Task<IReadOnlyList<UpdateInfo>?> AktualisierenAsync(string app, CancellationToken ct = default)
     {
@@ -27,10 +27,10 @@ public sealed class UpdateService(IUpdateStorage storage) : IUpdateService, IUpd
         return await VersionenAsync(app, ct);
     }
 
-    private static Version Lies(string text, string parameter)
+    private static Version Lies(string text)
         => Version.TryParse(text, out var version) && text == version.ToString()
             ? version
-            : throw new ArgumentException($"Keine gültige Versionsnummer: '{text}' (2 bis 4 Zahlen ohne führende Nullen, z. B. 2.0.577.98).", parameter);
+            : throw new UngueltigeVersionFehler($"Keine gültige Versionsnummer: '{text}' (2 bis 4 Zahlen ohne führende Nullen, z. B. 2.0.577.98).");
 
     private static UpdateInfo AlsUpdateInfo(Paketversion paket)
         => new(paket.Version.ToString(), paket.Groesse, paket.Sha256);

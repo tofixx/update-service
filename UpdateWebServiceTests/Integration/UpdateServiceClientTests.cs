@@ -1,4 +1,5 @@
 using Updater.Client;
+using Updater.Vertrag;
 
 namespace UpdateWebServiceTests.Integration;
 
@@ -22,9 +23,9 @@ public sealed class UpdateServiceClientTests(UpdateWebServiceFactory factory) : 
         => Assert.Null(await _client.PruefeAufUpdateAsync(App, "2.0.577.98"));
 
     [Fact, Trait("Annahme", "A13")]
-    public async Task Wirft_ArgumentException_bei_ungueltiger_Version()
+    public async Task Wirft_UngueltigeVersionFehler_bei_ungueltiger_Version()
     {
-        var fehler = await Assert.ThrowsAsync<ArgumentException>(() => _client.PruefeAufUpdateAsync(App, "1.-2"));
+        var fehler = await Assert.ThrowsAsync<UngueltigeVersionFehler>(() => _client.PruefeAufUpdateAsync(App, "1.-2"));
 
         Assert.Contains("1.-2", fehler.Message);
     }

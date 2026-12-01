@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using UpdateWebService.Adapter.Datenbank;
 using UpdateWebService.Adapter.Dateisystem;
 using UpdateWebService.Kern.Anwendung;
@@ -14,7 +15,9 @@ public static class StorageRegistrierung
         switch (abschnitt["Provider"])
         {
             case "Filesystem":
-                services.AddSingleton(abschnitt.GetSection("Dateisystem").Get<DateisystemOptionen>() ?? new DateisystemOptionen());
+                services.AddOptions<DateisystemOptionen>().Bind(abschnitt.GetSection("Dateisystem")).ValidateOnStart();
+                services.AddSingleton<IValidateOptions<DateisystemOptionen>, DateisystemOptionenPruefung>();
+                services.AddSingleton(dienste => dienste.GetRequiredService<IOptions<DateisystemOptionen>>().Value);
                 services.AddSingleton<FilesystemUpdateStorage>();
                 services.AddSingleton<IUpdateStorage>(dienste => dienste.GetRequiredService<FilesystemUpdateStorage>());
                 services.AddHostedService<DateisystemBeimStartEinlesen>();

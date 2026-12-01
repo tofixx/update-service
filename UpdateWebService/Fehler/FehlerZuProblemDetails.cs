@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Updater.Vertrag;
 using UpdateWebService.Kern.Anwendung;
 
 namespace UpdateWebService.Fehler;
@@ -10,7 +11,7 @@ public sealed class FehlerZuProblemDetails(IProblemDetailsService problemDetails
     {
         var (status, titel) = fehler switch
         {
-            ArgumentException => (StatusCodes.Status400BadRequest, "Ungültige Anfrage"),
+            UngueltigeVersionFehler => (StatusCodes.Status400BadRequest, "Ungültige Versionsnummer"),
             AktualisierungLaeuftFehler => (StatusCodes.Status409Conflict, "Aktualisierung läuft bereits"),
             _ => (0, "")
         };

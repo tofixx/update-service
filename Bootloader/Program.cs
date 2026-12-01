@@ -49,11 +49,11 @@ internal static class Program
             var update = await updateService.PruefeAufUpdateAsync(einstellungen.App, lokal.Version);
             return update is null ? new Serverantwort.Aktuell() : new Serverantwort.Update(update);
         }
-        catch (ArgumentException)
+        catch (UngueltigeVersionFehler)
         {
             return new Serverantwort.VersionUngueltig(lokal.Version);
         }
-        catch (Exception fehler) when (fehler is HttpRequestException or TaskCanceledException)
+        catch (Exception fehler) when (Netzwerkfehler.Ist(fehler))
         {
             return new Serverantwort.NichtErreichbar(fehler.Message);
         }
@@ -65,13 +65,18 @@ internal static class Program
         var download = lokal.AppDatei + ".download";
         try
         {
-            await using (var paket = await updateService.PaketAsync(einstellungen.App, update.Version))
+            try
             {
+                await using var paket = await updateService.PaketAsync(einstellungen.App, update.Version);
                 if (paket is null)
                     return NichtErreichbar($"Paket {update.Version} nicht gefunden.", lokal);
 
                 await using var datei = File.Create(download);
                 await paket.CopyToAsync(datei);
+            }
+            catch (Exception fehler) when (Netzwerkfehler.Ist(fehler))
+            {
+                return NichtErreichbar(fehler.Message, lokal);
             }
 
             string pruefsumme;
@@ -81,19 +86,22 @@ internal static class Program
             var passt = pruefsumme == update.Sha256;
             if (passt)
             {
-                File.Move(download, lokal.AppDatei, overwrite: true);
-                await File.WriteAllTextAsync(lokal.Versionsdatei, update.Version);
+                try
+                {
+                    File.Move(download, lokal.AppDatei, overwrite: true);
+                    await File.WriteAllTextAsync(lokal.Versionsdatei, update.Version);
+                }
+                catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
+                {
+                    return new Schritt.Abbrechen($"Konnte {einstellungen.Datei} nicht ersetzen (läuft die App noch?): {fehler.Message}");
+                }
             }
 
             return Updateentscheidung.NachDownload(passt, lokal.Zustand, update.Version);
         }
-        catch (Exception fehler) when (fehler is HttpRequestException or TaskCanceledException)
-        {
-            return NichtErreichbar(fehler.Message, lokal);
-        }
         catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
         {
-            return new Schritt.Abbrechen($"Konnte {einstellungen.Datei} nicht ersetzen (läuft die App noch?): {fehler.Message}");
+            return new Schritt.Abbrechen($"Download konnte nicht gespeichert werden: {fehler.Message}");
         }
         finally
         {

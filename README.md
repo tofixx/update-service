@@ -138,6 +138,9 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | 12 | Server aus, nichts installiert | Abbruch mit Grund, Exit 1 (A6) | ✅ |
 | 13 | Start im eigenen Konsolenfenster, Debug-Build | Fenster bleibt nach dem Start offen bis Tastendruck (A37) | ✅ |
 | 14 | Start im eigenen Konsolenfenster, Release-Build | Bootloader beendet sich nach dem Start (VC4) | ✅ |
+| 15 | Netzabbruch während des Downloads (Test-Server bricht nach 1000 von 1 000 000 Bytes ab), App installiert | installierte startet (A6), keine `.download`-Reste (I7) | ✅ |
+| 16 | Netzabbruch während des Downloads, nichts installiert | Abbruch mit Grund, Exit 1 (I7) | ✅ |
+| 17 | Service-Start mit leerem `Basispfad` | Start schlägt mit `OptionsValidationException` „Basispfad fehlt“ fehl (I8) | ✅ |
 
 ## Annahmen zur Besprechung
 
@@ -157,7 +160,7 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | A10 | – | Server hexagonal, Bootloader flach mit testbarer Update-Entscheidung | ❓ |
 | A11 | VC1, VS1 | Versionsdatei fehlt → Bootloader legt sie mit `0.0` an (Erstinstallation); Inhalt von Hand änderbar zum Ausprobieren | ✅ |
 | A12 | VS1–VS3 | Parameter `app` bleibt, passend zur Ordnerstruktur `<App>/<Version>` | ✅ |
-| A13 | VS1, VS3 | ungültige Versionsnummer im Aufruf → `ArgumentException` → 400 | ✅ |
+| A13 | VS1, VS3 | ungültige Versionsnummer im Aufruf → `UngueltigeVersionFehler` (im Vertrag) → 400; jeder andere Fehler → 500 ohne interne Meldung (I6) | ✅ |
 | A14 | VS4 | Version existiert schon → Fehler (409), nie überschreiben | ✅ |
 | A15 | VS2 | unbekannte App → leere Liste statt 404 | ✅ |
 | A16 | VD3 | `FilesystemUpdateStorage` speichert je App einen JSON-Index (Versionen, Größen, SHA-256) unter `<Basispfad>/versionen.json`; beim Start per Schalter neu eingelesen | ✅ |
@@ -200,6 +203,16 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | I3 | VC5, A16 | Bootloader wurde mehrfach unter derselben Version `1.0.0` neu veröffentlicht. Der Index kennt dann den alten Hash, bis Refresh oder Neustart; ein Client mit Prüfung würde den Download ablehnen | offen: je Veröffentlichung Version erhöhen (`<Version>` im csproj und Ordnername) |
 | I4 | VS5, A16 | Refresh schreibt `versionen.json` mit `File.Create`, während parallele Anfragen sie lesen können; dann scheitert eine der beiden mit einem Dateizugriffsfehler (500) | ✅ behoben (`FilesystemUpdateStorageSperreTests`, Integration 409): Ordner lesen und hashen vorab ohne Sperre, Index in `.tmp` schreiben und austauschen; eine Aktualisierung zur Zeit (zweite → 409), Lesende warten kurz auf den Tausch. Gilt nur innerhalb eines Service-Prozesses |
 | I5 | VC4, A30 | Laufende App wird über `Process.MainModule` erkannt; bei Prozessen eines anderen Benutzers oder mit Adminrechten schlägt der Zugriff fehl und die App gilt als nicht laufend. Dann greift beim Update nur das Sicherheitsnetz (Abbruch mit Hinweis), bei aktueller App startet eine zweite Instanz | ✅ behoben (Tests 07/08, `DateisperreTests`): Erkennung über die Dateisperre statt über die Prozessliste, funktioniert für jeden Benutzer und jede Rechtestufe; Restrisiko: hält ein anderes Programm die Datei kurz offen (Virenscanner), meldet der Bootloader „läuft bereits“ |
+| I6 | VS1, A13, A28 | Review: Jede `ArgumentException` wurde zu 400 „Version abgelehnt“, auch interne Fehler (kaputter Index, leerer Basispfad); der Bootloader meldete dann fälschlich „Server lehnt version.txt ab“ und interne Meldungen gingen an den Client | ✅ behoben (`FehlerabbildungTests`): eigener Typ `UngueltigeVersionFehler` im Vertrag, nur der wird 400; Client wirft ihn bei 400, Bootloader fängt nur ihn; alles andere 500 |
+| I7 | VC3, A6 | Review: Netzabbruch während des Downloads kommt als `IOException` (`HttpIOException` oder `IOException` mit `SocketException`), nicht als `HttpRequestException`, und landete im Zweig „Datei nicht ersetzbar“ → Abbruch statt Start der installierten Version | ✅ behoben (`NetzwerkfehlerTests`, Tests 15/16): `Netzwerkfehler.Ist` erkennt alle drei Formen; Laden und Ersetzen getrennt behandelt. Echter Test zeigte die Socket-Variante, die das Review nur vermutet hatte |
+| I8 | VD2, A18 | Review: Optionen ohne Prüfung; leerer Basispfad fiel erst bei einer Anfrage auf, doppelte App-Namen gar nicht (der erste gewann still) | ✅ behoben (Tests in `StorageRegistrierungTests`, Test 17): `AddOptions().Bind().ValidateOnStart()` mit `DateisystemOptionenPruefung` (Name, Basispfad, Datei nicht leer; Namen eindeutig ohne Groß-/Kleinschreibung) |
+| I9 | VC1 | Review: kaputte `bootloader.json` (`JsonException`) oder ungültige Server-URL (`UriFormatException`) → Stacktrace statt sauberem Abbruch | wird noch untersucht |
+| I10 | VC2 | Review: Ist eine 400-Antwort kein JSON (Proxy, HTML), wirft der Client `JsonException` statt `UngueltigeVersionFehler` | wird noch untersucht |
+| I11 | VC3, A31 | Review: Timeout von 5 s gilt bei `ResponseHeadersRead` nur bis zu den Headern; ein hängender Download blockiert den Bootloader | wird noch untersucht |
+| I12 | VC2 | Review: Server-URL mit Pfad ohne abschließenden `/` (`http://host/updater`) verliert mit relativen Routen das letzte Segment (`BaseAddress`-Eigenheit) | wird noch untersucht |
+| I13 | VS5 | Review: Abbruch beim Schreiben des Index lässt `versionen.json.tmp` liegen | wird noch untersucht |
+| I14 | A30 | Review: `Dateisperre` wertet jede `IOException` (Netzlaufwerk, Pfad zu lang) als „läuft“; genauer wäre nur die Freigabe- bzw. Sperrverletzung (Fehlercode 32/33) | wird noch untersucht |
+| I15 | – | Review: `UseHttpsRedirection` und `UseAuthorization` aus der Vorlage ohne Funktion; in Tests werden `JsonDocument` und `ServiceProvider` nicht freigegeben | wird noch untersucht |
 
 ## Historie
 
@@ -217,3 +230,4 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | 2026-12-01 | Vertrag um Quelle (PDF, Mail, Tobias) und Stand ergänzt, Pflichtvorgaben aus dem PDF vollständig aufgenommen (VA1, VS0) | Abdeckung der Aufgabe auf einen Blick |
 | 2026-12-01 | I4 behoben: zwei Sperren (`SemaphoreSlim`) im Dateisystem-Adapter, eine für die Aktualisierung (zweite → `AktualisierungLaeuftFehler` → 409), eine für Lesen und Tausch des Index; Hashen vorab ohne Sperre, Freigabe immer im `finally` | Kein Dateikonflikt zwischen Refresh und Anfragen; Lesende warten nie auf das Hashen. Test ohne Lese-Sperre nachweislich rot |
 | 2026-12-01 | `Updateentscheidung.Entscheide` als Entscheidungstabelle: `switch` über (Serverantwort, Installation), Zustand `Installation { Fehlt, Vorhanden, Laeuft }` statt zwei `bool`, Texte ausgelagert; dieselbe Tabelle und ein Ablaufdiagramm in der README | Jede Zeile ein Fall, Reihenfolge trägt keine versteckte Bedeutung mehr, der unmögliche Zustand „läuft, aber nicht vorhanden“ ist nicht mehr darstellbar |
+| 2026-12-01 | Review durch einen zweiten, unabhängigen Agenten auf Eigenbauten statt Framework und auf C#/.NET-Fallstricke; Fehlerbehandlung korrigiert: I6 (`UngueltigeVersionFehler` statt pauschal `ArgumentException`), I7 (Netzwerkfehler auch als `IOException`), I8 (Optionen mit `ValidateOnStart`); kleinere Funde als I9–I15 „wird noch untersucht“ | Ein Eigenbau vom Kaliber `Versionsnummer` war nicht mehr dabei, aber die Ausnahmehierarchie war zweimal tückisch; der echte Netzabbruch-Test fand sogar eine Variante mehr als das Review |
