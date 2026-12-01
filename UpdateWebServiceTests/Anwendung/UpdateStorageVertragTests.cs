@@ -36,7 +36,7 @@ public abstract class UpdateStorageVertragTests
         var inhalt = new byte[] { 1, 2, 3 };
         var storage = await ErzeugeAsync(("1.0.172.5", new byte[] { 9 }), ("2.0.577.98", inhalt));
 
-        await using var paket = await storage.PaketAsync(App, Versionsnummer.Parse("2.0.577.98"));
+        await using var paket = await storage.PaketAsync(App, Version.Parse("2.0.577.98"));
         using var gelesen = new MemoryStream();
         await paket!.CopyToAsync(gelesen);
 
@@ -48,7 +48,7 @@ public abstract class UpdateStorageVertragTests
     {
         var storage = await ErzeugeAsync(("1.0.172.5", new byte[] { 1 }));
 
-        Assert.Null(await storage.PaketAsync(App, Versionsnummer.Parse("9.9")));
+        Assert.Null(await storage.PaketAsync(App, Version.Parse("9.9")));
     }
 
     [Fact, Trait("Annahme", "A15")]
@@ -56,7 +56,7 @@ public abstract class UpdateStorageVertragTests
     {
         var storage = await ErzeugeAsync(("1.0.172.5", new byte[] { 1 }));
 
-        Assert.Null(await storage.PaketAsync("Unbekannt", Versionsnummer.Parse("1.0.172.5")));
+        Assert.Null(await storage.PaketAsync("Unbekannt", Version.Parse("1.0.172.5")));
     }
 
     [Fact, Trait("Vertrag", "VS5")]
@@ -76,7 +76,7 @@ public abstract class UpdateStorageVertragTests
     }
 
     private static Paketversion Paket(string version, byte[] inhalt)
-        => new(Versionsnummer.Parse(version), inhalt.Length, Convert.ToHexStringLower(SHA256.HashData(inhalt)));
+        => new(Version.Parse(version), inhalt.Length, Convert.ToHexStringLower(SHA256.HashData(inhalt)));
 }
 
 public sealed class UpdateStorageFakeVertragTests : UpdateStorageVertragTests

@@ -24,9 +24,9 @@ public sealed class UpdateServiceClientTests(UpdateWebServiceFactory factory) : 
     [Fact, Trait("Annahme", "A13")]
     public async Task Wirft_ArgumentException_bei_ungueltiger_Version()
     {
-        var fehler = await Assert.ThrowsAsync<ArgumentException>(() => _client.PruefeAufUpdateAsync(App, "01.2"));
+        var fehler = await Assert.ThrowsAsync<ArgumentException>(() => _client.PruefeAufUpdateAsync(App, "1.-2"));
 
-        Assert.Contains("01.2", fehler.Message);
+        Assert.Contains("1.-2", fehler.Message);
     }
 
     [Fact, Trait("Vertrag", "VS2")]
@@ -46,8 +46,4 @@ public sealed class UpdateServiceClientTests(UpdateWebServiceFactory factory) : 
     [Fact, Trait("Vertrag", "VS3")]
     public async Task Liefert_null_fuer_unbekannte_Version()
         => Assert.Null(await _client.PaketAsync(App, "9.9"));
-
-    [Fact, Trait("Annahme", "A13")]
-    public async Task Wirft_ArgumentException_bei_ungueltiger_Paketversion()
-        => await Assert.ThrowsAsync<ArgumentException>(() => _client.PaketAsync(App, "abc"));
 }

@@ -10,7 +10,7 @@ internal sealed class UpdateStorageFake : IUpdateStorage
 
     public UpdateStorageFake Mit(string app, string version, byte[] inhalt)
     {
-        var paket = new Paketversion(Versionsnummer.Parse(version), inhalt.Length, Pruefsumme.Berechne(inhalt));
+        var paket = new Paketversion(Version.Parse(version), inhalt.Length, Pruefsumme.Berechne(inhalt));
         if (!_apps.TryGetValue(app, out var pakete)) _apps[app] = pakete = [];
         pakete.Add((paket, inhalt));
         return this;
@@ -20,7 +20,7 @@ internal sealed class UpdateStorageFake : IUpdateStorage
         => Task.FromResult<IReadOnlyList<Paketversion>>(
             _apps.TryGetValue(app, out var pakete) ? pakete.Select(p => p.Paket).ToList() : []);
 
-    public Task<Stream?> PaketAsync(string app, Versionsnummer version, CancellationToken ct = default)
+    public Task<Stream?> PaketAsync(string app, Version version, CancellationToken ct = default)
     {
         var inhalt = _apps.GetValueOrDefault(app)?.FirstOrDefault(p => p.Paket.Version == version).Inhalt;
         return Task.FromResult<Stream?>(inhalt is null ? null : new MemoryStream(inhalt));

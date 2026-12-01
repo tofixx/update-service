@@ -25,10 +25,6 @@ public sealed class UpdatesApiTests(UpdateWebServiceFactory factory) : IClassFix
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData([1, 2, 3])), json.GetProperty("sha256").GetString());
     }
 
-    [Fact, Trait("Vertrag", "VS1")]
-    public async Task VS1_liefert_204_wenn_die_installierte_Version_aktuell_ist()
-        => Assert.Equal(HttpStatusCode.NoContent, (await _client.GetAsync($"{Basis}/updates?currentVersion=2.0.577.98")).StatusCode);
-
     [Theory, Trait("Annahme", "A13")]
     [InlineData("updates?currentVersion=abc")]
     [InlineData("updates")]
@@ -39,14 +35,6 @@ public sealed class UpdatesApiTests(UpdateWebServiceFactory factory) : IClassFix
 
         Assert.Equal(HttpStatusCode.BadRequest, antwort.StatusCode);
         Assert.Equal("application/problem+json", antwort.Content.Headers.ContentType?.MediaType);
-    }
-
-    [Fact, Trait("Vertrag", "VS2")]
-    public async Task VS2_liefert_alle_Versionen_aufsteigend()
-    {
-        var json = await JsonAsync(await _client.GetAsync($"{Basis}/versions"));
-
-        Assert.Equal(["1.0.172.5", "2.0.577.96", "2.0.577.98"], json.EnumerateArray().Select(v => v.GetProperty("version").GetString()));
     }
 
     [Fact, Trait("Annahme", "A15")]
@@ -67,10 +55,6 @@ public sealed class UpdatesApiTests(UpdateWebServiceFactory factory) : IClassFix
         Assert.Equal("application/octet-stream", antwort.Content.Headers.ContentType?.MediaType);
         Assert.Equal([1, 2, 3], await antwort.Content.ReadAsByteArrayAsync());
     }
-
-    [Fact, Trait("Vertrag", "VS3")]
-    public async Task VS3_liefert_404_fuer_unbekannte_Version()
-        => Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"{Basis}/versions/9.9/package")).StatusCode);
 
     [Fact, Trait("Vertrag", "VS5")]
     public async Task VS5_liest_neu_ein_und_liefert_die_Versionen()

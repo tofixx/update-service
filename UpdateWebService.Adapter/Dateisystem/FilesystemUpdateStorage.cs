@@ -34,10 +34,10 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
 
         await using var index = File.OpenRead(pfad);
         var eintraege = await JsonSerializer.DeserializeAsync<List<IndexEintrag>>(index, JsonOptionen, ct) ?? [];
-        return eintraege.Select(e => new Paketversion(Versionsnummer.Parse(e.Version), e.Groesse, e.Sha256)).ToList();
+        return eintraege.Select(e => new Paketversion(Version.Parse(e.Version), e.Groesse, e.Sha256)).ToList();
     }
 
-    public Task<Stream?> PaketAsync(string app, Versionsnummer version, CancellationToken ct = default)
+    public Task<Stream?> PaketAsync(string app, Version version, CancellationToken ct = default)
     {
         var eintrag = Finde(app);
         var pfad = eintrag is null ? null : Path.Combine(eintrag.Basispfad, version.ToString(), eintrag.Datei);
@@ -52,8 +52,9 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
         var eintraege = new List<IndexEintrag>();
         foreach (var ordner in Directory.EnumerateDirectories(app.Basispfad))
         {
+            var name = Path.GetFileName(ordner);
             var datei = Path.Combine(ordner, app.Datei);
-            if (!Versionsnummer.TryParse(Path.GetFileName(ordner), out var version) || !File.Exists(datei)) continue;
+            if (!Version.TryParse(name, out var version) || name != version.ToString() || !File.Exists(datei)) continue;
             eintraege.Add(new IndexEintrag(version.ToString(), new FileInfo(datei).Length, await HashAsync(datei, ct)));
         }
 

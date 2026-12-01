@@ -27,10 +27,10 @@ public sealed class UpdateService(IUpdateStorage storage) : IUpdateService, IUpd
         return await VersionenAsync(app, ct);
     }
 
-    private static Versionsnummer Lies(string text, string parameter)
-        => Versionsnummer.TryParse(text, out var versionsnummer)
-            ? versionsnummer
-            : throw new ArgumentException($"Keine gültige Versionsnummer: '{text}'.", parameter);
+    private static Version Lies(string text, string parameter)
+        => Version.TryParse(text, out var version) && text == version.ToString()
+            ? version
+            : throw new ArgumentException($"Keine gültige Versionsnummer: '{text}' (2 bis 4 Zahlen ohne führende Nullen, z. B. 2.0.577.98).", parameter);
 
     private static UpdateInfo AlsUpdateInfo(Paketversion paket)
         => new(paket.Version.ToString(), paket.Groesse, paket.Sha256);

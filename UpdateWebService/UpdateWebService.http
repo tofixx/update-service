@@ -9,7 +9,7 @@ Accept: application/json
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=2.0.577.98
 
 ### VS1: ungültige Version → 400 (A13)
-GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=01.2
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=abc
 
 ### VS2: alle Versionen
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions

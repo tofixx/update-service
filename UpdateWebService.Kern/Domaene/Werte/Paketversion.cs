@@ -1,3 +1,3 @@
 namespace UpdateWebService.Kern.Domaene.Werte;
 
-public sealed record Paketversion(Versionsnummer Version, long Groesse, string Sha256);
+public sealed record Paketversion(Version Version, long Groesse, string Sha256);

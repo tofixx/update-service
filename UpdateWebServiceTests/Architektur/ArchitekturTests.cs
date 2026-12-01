@@ -13,7 +13,7 @@ public class ArchitekturTests
 {
     private static readonly Assembly Vertrag = typeof(IUpdateService).Assembly;
     private static readonly Assembly Client = typeof(UpdateServiceClient).Assembly;
-    private static readonly Assembly Kern = typeof(Versionsnummer).Assembly;
+    private static readonly Assembly Kern = typeof(Paketversion).Assembly;
     private static readonly Assembly Adapter = typeof(StorageRegistrierung).Assembly;
     private static readonly Assembly WebService = typeof(UpdatesController).Assembly;
 

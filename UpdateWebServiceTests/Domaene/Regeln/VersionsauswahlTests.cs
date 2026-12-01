@@ -5,16 +5,16 @@ namespace UpdateWebServiceTests.Domaene.Regeln;
 
 public class VersionsauswahlTests
 {
-    private static Paketversion V(string v) => new(Versionsnummer.Parse(v), Groesse: 546304, Sha256: "x");
+    private static Paketversion V(string v) => new(Version.Parse(v), Groesse: 546304, Sha256: "x");
 
     [Fact]
     public void Liefert_die_hoechste_Version_ueber_der_installierten()
     {
         var alle = new[] { V("1.0.172.5"), V("2.0.577.98"), V("2.0.577.96") };
 
-        var neueste = Versionsauswahl.NeuesteNach(alle, Versionsnummer.Parse("1.2.352.32"));
+        var neueste = Versionsauswahl.NeuesteNach(alle, Version.Parse("1.2.352.32"));
 
-        Assert.Equal(Versionsnummer.Parse("2.0.577.98"), neueste?.Version);
+        Assert.Equal(Version.Parse("2.0.577.98"), neueste?.Version);
     }
 
     [Fact]
@@ -22,12 +22,20 @@ public class VersionsauswahlTests
     {
         var alle = new[] { V("1.0.172.5"), V("2.0.577.98") };
 
-        var neueste = Versionsauswahl.NeuesteNach(alle, Versionsnummer.Parse("2.0.577.98"));
+        var neueste = Versionsauswahl.NeuesteNach(alle, Version.Parse("2.0.577.98"));
 
         Assert.Null(neueste);
     }
 
     [Fact]
     public void Liefert_nichts_ohne_Versionen()
-        => Assert.Null(Versionsauswahl.NeuesteNach([], Versionsnummer.Parse("1.0")));
+        => Assert.Null(Versionsauswahl.NeuesteNach([], Version.Parse("1.0")));
+
+    [Fact, Trait("Annahme", "A1")]
+    public void Vergleicht_numerisch_nicht_als_Text()
+        => Assert.Equal(Version.Parse("1.10"), Versionsauswahl.NeuesteNach([V("1.9"), V("1.10")], Version.Parse("1.0"))?.Version);
+
+    [Fact, Trait("Annahme", "A4")]
+    public void Haelt_mehr_Teile_fuer_neuer()
+        => Assert.Equal(Version.Parse("1.0.0"), Versionsauswahl.NeuesteNach([V("1.0.0")], Version.Parse("1.0"))?.Version);
 }

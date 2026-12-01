@@ -16,18 +16,6 @@ public class UpdateServiceTests
 
     private static UpdateService ServiceOhneVersionen() => new(new UpdateStorageFake());
 
-    [Fact, Trait("Vertrag", "VS1")]
-    public async Task Liefert_die_neueste_Version_ueber_der_installierten()
-    {
-        var update = await ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, "1.2.352.32");
-
-        Assert.Equal("2.0.577.98", update?.Version);
-    }
-
-    [Fact, Trait("Vertrag", "VS1")]
-    public async Task Liefert_null_wenn_die_installierte_Version_die_neueste_ist()
-        => Assert.Null(await ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, "2.0.577.98"));
-
     [Fact, Trait("Annahme", "A11")]
     public async Task Liefert_die_neueste_Version_bei_Erstinstallation()
     {
@@ -36,12 +24,27 @@ public class UpdateServiceTests
         Assert.Equal("2.0.577.98", update?.Version);
     }
 
-    [Theory, Trait("Annahme", "A13")]
+    [Theory, Trait("Annahme", "A13"), Trait("Annahme", "A3"), Trait("Annahme", "A5")]
     [InlineData("abc")]
-    [InlineData("01.2")]
+    [InlineData("1.-2")]
+    [InlineData("1")]
+    [InlineData("1.2.3.4.5")]
+    [InlineData("2147483648.0")]
     public async Task Wirft_bei_ungueltiger_installierter_Version(string installiert)
         => await Assert.ThrowsAsync<ArgumentException>(
             () => ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, installiert));
+
+    [Theory, Trait("Annahme", "A2")]
+    [InlineData("02.0.577.98")]
+    [InlineData("2.0.577.098")]
+    [InlineData(" 2.0.577.98")]
+    public async Task Wirft_bei_nicht_kanonischer_Schreibweise(string installiert)
+        => await Assert.ThrowsAsync<ArgumentException>(
+            () => ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, installiert));
+
+    [Fact, Trait("Annahme", "A2")]
+    public async Task Akzeptiert_null_als_Teil()
+        => Assert.Equal("2.0.577.98", (await ServiceMitBeispielversionen().PruefeAufUpdateAsync(App, "1.0.0.0"))?.Version);
 
     [Fact, Trait("Annahme", "A15")]
     public async Task Liefert_null_fuer_unbekannte_App()

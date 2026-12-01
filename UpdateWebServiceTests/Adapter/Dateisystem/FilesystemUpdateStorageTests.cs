@@ -108,7 +108,7 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
         var storage = await EingelesenerStorageAsync();
 
         Assert.Empty(await storage.VersionenAsync($"../{App}"));
-        Assert.Null(await storage.PaketAsync($"../{App}", Versionsnummer.Parse("2.0.577.98")));
+        Assert.Null(await storage.PaketAsync($"../{App}", Version.Parse("2.0.577.98")));
     }
 
     [Fact, Trait("Annahme", "A20")]
