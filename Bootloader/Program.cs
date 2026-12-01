@@ -6,15 +6,13 @@ namespace Bootloader;
 
 internal static class Program
 {
-    private const string Versionsdateiname = "version.txt";
-
     public static async Task<int> Main()
     {
         var einstellungen = Einstellungen.Laden(AppContext.BaseDirectory);
         using var http = new HttpClient { BaseAddress = new Uri(einstellungen.Server), Timeout = TimeSpan.FromSeconds(5) };
         IUpdateService updateService = new UpdateServiceClient(http);
 
-        var lokal = await PruefeInstallationAsync(einstellungen);                          // VC1
+        var lokal = PruefeInstallation(einstellungen);                                     // VC1
         var antwort = await FrageServerAsync(updateService, einstellungen, lokal);         // VC2
         var schritt = Updateentscheidung.Entscheide(antwort, lokal.Zustand);
         if (schritt is Schritt.LadenUndStarten laden)
@@ -23,23 +21,25 @@ internal static class Program
         return Abschliessen(schritt, einstellungen, lokal);                                // VC4
     }
 
-    private sealed record LokalerStand(string AppDatei, string Versionsdatei, string Version, Installation Zustand);
+    private sealed record LokalerStand(string AppDatei, string Version, Installation Zustand);
 
-    private static async Task<LokalerStand> PruefeInstallationAsync(Einstellungen einstellungen)
+    private static LokalerStand PruefeInstallation(Einstellungen einstellungen)
     {
         var appDatei = Path.Combine(einstellungen.Installationsordner, einstellungen.Datei);
-        var versionsdatei = Path.Combine(einstellungen.Installationsordner, Versionsdateiname);
-
         Directory.CreateDirectory(einstellungen.Installationsordner);
-        if (!File.Exists(versionsdatei))
-            await File.WriteAllTextAsync(versionsdatei, Updateentscheidung.OhneInstallation);
 
         var appVorhanden = File.Exists(appDatei);
         var zustand = Updateentscheidung.Zustand(appVorhanden, appVorhanden && Dateisperre.IstGesperrt(appDatei));
-        var version = Updateentscheidung.ZuPruefendeVersion(await File.ReadAllTextAsync(versionsdatei), zustand);
+        var version = Updateentscheidung.ZuPruefendeVersion(appVorhanden ? Dateiversion(appDatei) : null, zustand);
         Console.WriteLine($"{einstellungen.App}: installiert {(appVorhanden ? version : "nichts")}, frage {einstellungen.Server}");
 
-        return new LokalerStand(appDatei, versionsdatei, version, zustand);
+        return new LokalerStand(appDatei, version, zustand);
+    }
+
+    private static Version Dateiversion(string pfad)
+    {
+        var info = FileVersionInfo.GetVersionInfo(pfad);
+        return new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
     }
 
     private static async Task<Serverantwort> FrageServerAsync(IUpdateService updateService, Einstellungen einstellungen, LokalerStand lokal)
@@ -89,7 +89,6 @@ internal static class Program
                 try
                 {
                     File.Move(download, lokal.AppDatei, overwrite: true);
-                    await File.WriteAllTextAsync(lokal.Versionsdatei, update.Version);
                 }
                 catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
                 {

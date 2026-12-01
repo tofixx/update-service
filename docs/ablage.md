@@ -50,6 +50,5 @@ Der Bootloader installiert neben sich selbst:
 ├── Bootloader.exe
 ├── bootloader.json                          optional: Server, App, Datei, Installationsordner
 └── SampleApplication\                       Installationsordner
-    ├── version.txt                          installierte Version, von Hand änderbar
-    └── SampleApplication.exe
+    └── SampleApplication.exe                installierte Version = Dateiversion der EXE (A38)
 ```

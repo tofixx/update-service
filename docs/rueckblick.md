@@ -22,14 +22,14 @@ Bewusst geblieben: `IUpdateVerwaltung` (eine Methode, nur der Controller nutzt s
 - **8 Projekte für rund 600 Zeilen Code** (Vertrag, Client, Kern, Adapter, Webservice, Bootloader, 2 × Tests). Für die Probe hätten Server, Bootloader und Tests gereicht, mit Ordnern statt Projekten; die Architekturtests sichern die Regeln auch dann.
 - **Mehr Tests als Code:** rund 900 Testzeilen für 600 Zeilen Code. Dieselben Fälle wurden teils auf drei Ebenen geprüft (Service, API, Client); neun doppelte sind gestrichen. Was übrig ist, belegt je eine Vorgabe, Annahme oder ein Issue.
 - **JSON-Index mit zwei Sperren, `.tmp`-Tausch, Hintergrunddienst und Refresh-Route für vier Dateien à 500 KB.** Bei jeder Anfrage direkt zu hashen wäre schnell genug gewesen und hätte I4 gar nicht erst entstehen lassen.
-- **Alternative zur Infrastruktur: Steuerung am Client (VC7).** Vieles vom Server-Aufwand diente dem Ausprobieren und Steuern: `version.txt` von Hand ändern, Refresh ohne Neustart, Index, Sperren. Einfacher wäre es gewesen, den Bootloader mit `--version` (gezielt eine Version, auch zurück) und `--auto-update false` (ohne Serverabfrage) zu starten und den Server zustandslos je Anfrage hashen zu lassen. Das ist weniger Code, kein geteilter Zustand, keine Sperren, und es lässt sich ohne Server-Eingriff testen.
+- **Alternative zur Infrastruktur: Steuerung am Client (VC7).** Vieles vom Server-Aufwand diente dem Ausprobieren und Steuern: Refresh ohne Neustart, Index, Sperren (früher auch eine `version.txt` zum Ändern von Hand, jetzt durch die Dateiversion ersetzt). Einfacher wäre es gewesen, den Bootloader mit `--version` (gezielt eine Version, auch zurück) und `--auto-update false` (ohne Serverabfrage) zu starten und den Server zustandslos je Anfrage hashen zu lassen. Das ist weniger Code, kein geteilter Zustand, keine Sperren, und es lässt sich ohne Server-Eingriff testen.
 - **Zehn Architekturregeln** für diese Größe sind viel; sie kosten aber wenig und zeigen die Absicht.
 
 ## Was ich für angemessen halte
 
 - Port `IUpdateStorage` mit Dateisystem-Adapter und Datenbank-Gerüst (von der Aufgabe verlangt).
 - Gemeinsamer Vertragstest für Fake und Dateisystem.
-- `Main` in fünf Zeilen und die Entscheidungstabelle im Bootloader (fehlt / vorhanden / läuft × Serverantwort).
+- `Main` in fünf Zeilen und die Entscheidung im Bootloader als Folge einfacher Abfragen (fehlt / vorhanden / läuft × Serverantwort), alle zwölf Fälle getestet.
 - Nur kanonische Versionen (`text == version.ToString()`), damit Ordner, Index und URL dieselbe Schreibweise haben.
 - Erkennung der laufenden App über die Dateisperre der EXE.
 
@@ -44,7 +44,7 @@ Bewusst geblieben: `IUpdateVerwaltung` (eine Methode, nur der Controller nutzt s
 - **Was würdest du an meiner Stelle anders machen?**
 - Wie viel Struktur erwartet ihr bei einer Aufgabe dieser Größe, und wo war es dir zu viel?
 - Größe, Last, Anzahl der Clients: Braucht es Index und Caching überhaupt?
-- Installierte Version aus `version.txt` oder aus der Dateiversion der EXE (A38)?
+- Server: Version aus dem Ordnernamen oder wie der Bootloader aus der Dateiversion der EXE (I16, `1.002.352.32`)?
 - Wie wichtig ist die Verwaltung, also das Hochladen neuer Versionen (VS4)?
 - Soll sich der Bootloader selbst aktualisieren? Braucht es eine Signatur statt nur einer Prüfsumme?
 

@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using Updater.Vertrag;
-using static Bootloader.Schritt;
 
 namespace Bootloader;
 
@@ -26,42 +24,65 @@ public static class Updateentscheidung
 {
     public const string OhneInstallation = "0.0";
 
-    public static Installation Zustand(bool appVorhanden, bool appGesperrt) => (appVorhanden, appGesperrt) switch
+    public static Installation Zustand(bool appVorhanden, bool appGesperrt)
     {
-        (false, _) => Installation.Fehlt,
-        (true, false) => Installation.Vorhanden,
-        (true, true) => Installation.Laeuft
-    };
+        if (!appVorhanden)
+            return Installation.Fehlt;
 
-    public static string ZuPruefendeVersion(string? versionsdatei, Installation installation)
-        => installation != Installation.Fehlt && !string.IsNullOrWhiteSpace(versionsdatei) ? versionsdatei.Trim() : OhneInstallation;
+        if (appGesperrt)
+            return Installation.Laeuft;
 
-    public static Schritt Entscheide(Serverantwort antwort, Installation installation) => (antwort, installation) switch
+        return Installation.Vorhanden;
+    }
+
+    public static string ZuPruefendeVersion(Version? dateiversion, Installation installation)
     {
-        // Serverantwort                     Installation             → Schritt
-        (Serverantwort.VersionUngueltig u,   _)                       => new Abbrechen(Texte.VersionAbgelehnt(u.Version)),
+        if (installation == Installation.Fehlt || dateiversion == null)
+            return OhneInstallation;
 
-        (Serverantwort.Update u,             Installation.Laeuft)     => new Beenden(Texte.UpdateNachSchliessen(u.Info.Version)),
-        (Serverantwort.Update u,             _)                       => new LadenUndStarten(u.Info),
+        return dateiversion.ToString();
+    }
 
-        (Serverantwort.Aktuell,              Installation.Laeuft)     => new Beenden(Texte.LaeuftBereits),
-        (Serverantwort.Aktuell,              Installation.Vorhanden)  => new Starten(Texte.IstAktuell),
-        (Serverantwort.Aktuell,              Installation.Fehlt)      => new Abbrechen(Texte.NichtsVerfuegbar),
-
-        (Serverantwort.NichtErreichbar,      Installation.Laeuft)     => new Beenden(Texte.LaeuftBereits),
-        (Serverantwort.NichtErreichbar,      Installation.Vorhanden)  => new Starten(Texte.StarteOhneServer),
-        (Serverantwort.NichtErreichbar n,    Installation.Fehlt)      => new Abbrechen(Texte.KeinServerUndNichtsInstalliert(n.Grund)),
-
-        _ => throw new UnreachableException()
-    };
-
-    public static Schritt NachDownload(bool pruefsummePasst, Installation installation, string version) => (pruefsummePasst, installation) switch
+    public static Schritt Entscheide(Serverantwort antwort, Installation installation)
     {
-        // Prüfsumme   Installation          → Schritt
-        (true,         _)                    => new Starten(Texte.Aktualisiert(version)),
-        (false,        Installation.Fehlt)   => new Abbrechen(Texte.PruefsummeFalschNichtsInstalliert),
-        (false,        _)                    => new Starten(Texte.PruefsummeFalschStarteInstallierte)
-    };
+        if (antwort is Serverantwort.VersionUngueltig ungueltig)
+            return new Schritt.Abbrechen(Texte.VersionAbgelehnt(ungueltig.Version));
+
+        if (installation == Installation.Laeuft)
+        {
+            if (antwort is Serverantwort.Update update)
+                return new Schritt.Beenden(Texte.UpdateNachSchliessen(update.Info.Version));
+
+            return new Schritt.Beenden(Texte.LaeuftBereits);
+        }
+
+        if (antwort is Serverantwort.Update neueVersion)
+            return new Schritt.LadenUndStarten(neueVersion.Info);
+
+        if (installation == Installation.Vorhanden)
+        {
+            if (antwort is Serverantwort.NichtErreichbar)
+                return new Schritt.Starten(Texte.StarteOhneServer);
+
+            return new Schritt.Starten(Texte.IstAktuell);
+        }
+
+        if (antwort is Serverantwort.NichtErreichbar nichtErreichbar)
+            return new Schritt.Abbrechen(Texte.KeinServerUndNichtsInstalliert(nichtErreichbar.Grund));
+
+        return new Schritt.Abbrechen(Texte.NichtsVerfuegbar);
+    }
+
+    public static Schritt NachDownload(bool pruefsummePasst, Installation installation, string version)
+    {
+        if (pruefsummePasst)
+            return new Schritt.Starten(Texte.Aktualisiert(version));
+
+        if (installation == Installation.Fehlt)
+            return new Schritt.Abbrechen(Texte.PruefsummeFalschNichtsInstalliert);
+
+        return new Schritt.Starten(Texte.PruefsummeFalschStarteInstallierte);
+    }
 
     private static class Texte
     {
@@ -72,9 +93,24 @@ public static class Updateentscheidung
         public const string PruefsummeFalschNichtsInstalliert = "Prüfsumme falsch und nichts installiert.";
         public const string PruefsummeFalschStarteInstallierte = "Prüfsumme falsch, Download verworfen, starte die installierte Version.";
 
-        public static string VersionAbgelehnt(string version) => $"Der Server lehnt die Version '{version}' aus version.txt ab.";
-        public static string UpdateNachSchliessen(string version) => $"Update auf {version} verfügbar, die App läuft noch: bitte schließen und den Bootloader erneut starten.";
-        public static string KeinServerUndNichtsInstalliert(string grund) => $"Server nicht erreichbar und nichts installiert: {grund}";
-        public static string Aktualisiert(string version) => $"Aktualisiert auf {version}.";
+        public static string VersionAbgelehnt(string version)
+        {
+            return $"Der Server lehnt die Dateiversion '{version}' der App ab.";
+        }
+
+        public static string UpdateNachSchliessen(string version)
+        {
+            return $"Update auf {version} verfügbar, die App läuft noch: bitte schließen und den Bootloader erneut starten.";
+        }
+
+        public static string KeinServerUndNichtsInstalliert(string grund)
+        {
+            return $"Server nicht erreichbar und nichts installiert: {grund}";
+        }
+
+        public static string Aktualisiert(string version)
+        {
+            return $"Aktualisiert auf {version}.";
+        }
     }
 }

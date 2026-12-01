@@ -15,16 +15,14 @@ public class UpdateentscheidungTests
         => Assert.Equal(erwartet, Updateentscheidung.Zustand(appVorhanden, appGesperrt));
 
     [Fact, Trait("Annahme", "A11")]
-    public void Fragt_mit_0_0_ohne_Versionsdatei()
-        => Assert.Equal("0.0", Updateentscheidung.ZuPruefendeVersion(versionsdatei: null, Installation.Vorhanden));
-
-    [Fact, Trait("Annahme", "A27")]
     public void Fragt_mit_0_0_wenn_die_App_fehlt()
-        => Assert.Equal("0.0", Updateentscheidung.ZuPruefendeVersion("2.0.577.98", Installation.Fehlt));
+        => Assert.Equal("0.0", Updateentscheidung.ZuPruefendeVersion(dateiversion: null, Installation.Fehlt));
 
-    [Fact, Trait("Vertrag", "VC1")]
-    public void Fragt_mit_der_Version_aus_der_Versionsdatei()
-        => Assert.Equal("1.2.352.32", Updateentscheidung.ZuPruefendeVersion(" 1.2.352.32\r\n", Installation.Vorhanden));
+    [Theory, Trait("Annahme", "A38")]
+    [InlineData(Installation.Vorhanden)]
+    [InlineData(Installation.Laeuft)]
+    public void Fragt_mit_der_Dateiversion_der_App(Installation installation)
+        => Assert.Equal("1.2.352.32", Updateentscheidung.ZuPruefendeVersion(new Version(1, 2, 352, 32), installation));
 
     [Theory, Trait("Vertrag", "VC3")]
     [InlineData(Installation.Fehlt)]

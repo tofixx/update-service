@@ -16,7 +16,7 @@
 | A8 | VD2 | `UpdateStorage:Provider` ist `Filesystem` oder `Database` (genau so geschrieben); unbekannt oder leer → Start schlägt fehl | ❓ |
 | A9 | VD1 | `DatabaseUpdateStorage` nur als Gerüst | ❓ |
 | A10 | – | Server hexagonal, Bootloader flach mit testbarer Update-Entscheidung | ❓ |
-| A11 | VC1, VS1 | Versionsdatei fehlt → Bootloader legt sie mit `0.0` an (Erstinstallation); Inhalt von Hand änderbar zum Ausprobieren | ✅ |
+| A11 | VC1, VS1 | App-Datei fehlt → Bootloader fragt mit `0.0` (Erstinstallation) | ✅ |
 | A12 | VS1–VS3 | Parameter `app` bleibt, passend zur Ordnerstruktur `<App>/<Version>` | ✅ |
 | A13 | VS1, VS3 | ungültige Versionsnummer im Aufruf → `UngueltigeVersionFehler` (im Vertrag) → 400; jeder andere Fehler → 500 ohne interne Meldung (I6) | ✅ |
 | A14 | VS4 | Version existiert schon → Fehler (409), nie überschreiben | ✅ |
@@ -30,12 +30,12 @@
 | A22 | VS1, VS2, VC3 | SHA-256 als Hex-Text in Kleinbuchstaben (64 Zeichen) | ❓ |
 | A23 | VD3 | konfigurierter Basispfad fehlt → Einlesen schlägt mit Fehler fehl, statt still leer zu bleiben | ❓ |
 | A24 | VS1, VS2 | JSON-Felder in camelCase: `version`, `groesse`, `sha256` | ❓ |
-| A25 | VC1 | Installationsordner `<Bootloader-Ordner>\SampleApplication\`, Versionsdatei `version.txt` darin | ❓ |
+| A25 | VC1 | Installationsordner `<Bootloader-Ordner>\SampleApplication\` | ❓ |
 | A26 | VC1 | Einstellungen (Server, App, Datei, Installationsordner) als Standardwerte im Code, optional `bootloader.json` neben dem Bootloader | ❓ |
-| A27 | VC1 | App-Datei fehlt → fragt mit `0.0` wie bei der Erstinstallation | ❓ |
-| A28 | VC1 | Server lehnt die Version aus `version.txt` ab (400) → Abbruch mit Hinweis | ❓ |
+| A27 | VC1 | entfällt, in A11 aufgegangen (App-Datei fehlt → `0.0`) | ✅ |
+| A28 | VC1 | Server lehnt die Dateiversion ab (400) → Abbruch mit Hinweis; mit der Dateiversion praktisch nicht mehr erreichbar, weil `FileVersionInfo` immer vier kanonische Teile liefert | ❓ |
 | A29 | VC3 | Prüfsumme falsch → Download verwerfen, installierte Version starten, sonst Abbruch | ❓ |
-| A30 | VC3, VC4 | App läuft schon → Bootloader lädt und startet nichts, sondern zeigt einen Hinweis (Update bitte nach dem Schließen); erkannt daran, dass sich die App-Datei nicht exklusiv öffnen lässt (Dateisperre, I5). Fehlende Schreibrechte gelten nicht als „läuft“; Datei beim Ersetzen trotzdem gesperrt → Abbruch mit Hinweis | ❓ |
+| A30 | VC3, VC4 | App läuft schon → Bootloader lädt und startet nichts, sondern zeigt einen Hinweis (Update bitte nach dem Schließen); erkannt daran, dass sich die App-Datei nicht zum Schreiben öffnen lässt (Windows-Fehler 32/33, Dateisperre, I5, I14). Fehlende Schreibrechte gelten nicht als „läuft“; Datei beim Ersetzen trotzdem gesperrt → Abbruch mit Hinweis | ❓ |
 | A31 | VC2 | Server antwortet nicht binnen 5 s → gilt als nicht erreichbar | ❓ |
 | A32 | VC5 | Bootloader als framework-abhängige Einzeldatei (braucht .NET 10 auf dem Client) | ❓ |
 | A33 | VS3 | Download ohne Dateinamen (kein `Content-Disposition`); der Bootloader speichert selbst unter `<Datei>` | ❓ |
@@ -43,5 +43,5 @@
 | A35 | VS5 | Refresh für eine nicht konfigurierte App → 404 (anders als VS2, das eine leere Liste liefert) | ❓ |
 | A36 | VS3 | Download prüft den Index nicht: jede vorhandene Datei unter `<Basispfad>\<Versionsnummer>\<Datei>` ist über die genaue Versionsnummer abrufbar, auch wenn sie noch nicht eingelesen ist; als Update angeboten (VS1/VS2) wird sie erst nach Refresh oder Neustart | ❓ |
 | A37 | VC4 | Bei einem **Abbruch** bleibt die Konsole immer offen bis zum Tastendruck, auch im Release-Build, damit der Grund lesbar bleibt. Nach Start oder Hinweis bleibt sie nur in der Entwicklung (Debug-Build) offen; der veröffentlichte Release-Build beendet sich dann sofort wie in VC4. Ohne Konsole (Eingabe umgeleitet) wird nie gewartet (Tobias) | ✅ |
-| A38 | VC1 | Installierte Version kommt aus `version.txt` (zum Ausprobieren von Hand änderbar), nicht aus der Dateiversion der EXE (`FileVersionInfo`, bei der SampleApplication gesetzt). Läuft auseinander, wenn jemand die EXE von Hand tauscht | ❓ |
+| A38 | VC1 | Installierte Version ist die Dateiversion der EXE (`FileVersionInfo`, vier Teile wie `2.0.577.98`), keine eigene `version.txt` mehr. Versionsordner auf dem Server sollten deshalb vierteilig heißen (sonst greift A4: `2.0` < `2.0.0.0`). Ohne Versionsressource liefert Windows `0.0.0.0`, dann wird geladen (Tobias) | ✅ |
 | A39 | VS5, VD3 | Es läuft höchstens eine Aktualisierung zur Zeit, auch über verschiedene Apps hinweg; eine zweite bekommt sofort 409 und wird nicht eingereiht. Sperren gelten nur innerhalb eines Service-Prozesses | ❓ |

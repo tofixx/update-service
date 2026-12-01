@@ -1,6 +1,6 @@
 # UpdateService – Application Updater
 
-Bootloader (Client) → UpdateWebService (Server) → `IUpdateStorage` (Dateisystem / Datenbank). Außen 3-Tier, innen hexagonal: Der Kern kennt weder ASP.NET noch Dateipfade. Gemeinsam für Server und Bootloader sind nur der Vertrag (`Updater.Vertrag`) und ein typisierter Client (`Updater.Client`). 123 Tests, testgetrieben gebaut.
+Bootloader (Client) → UpdateWebService (Server) → `IUpdateStorage` (Dateisystem / Datenbank). Außen 3-Tier, innen hexagonal: Der Kern kennt weder ASP.NET noch Dateipfade. Gemeinsam für Server und Bootloader sind nur der Vertrag (`Updater.Vertrag`) und ein typisierter Client (`Updater.Client`). 124 Tests, testgetrieben gebaut.
 
 **Erster Download des Bootloaders** (Service läuft lokal): http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package
 
@@ -11,7 +11,7 @@ Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwu
 | ID | Vorgabe | Quelle | Stand |
 |---|---|---|---|
 | VA1 | 3-Tier-Anwendung, die das Update der „Sample Application“ übernimmt (ohne deren Quellcode): Client · Server · Storage | 📄 | ✅ |
-| VC1 | Bootloader wird vom Endanwender gestartet und prüft die installierte Version (aus `version.txt`, A38) | 📄 👤 | ✅ |
+| VC1 | Bootloader wird vom Endanwender gestartet und prüft die installierte Version (Dateiversion der EXE, A38) | 📄 👤 | ✅ |
 | VC2 | fragt einen entfernten Webservice, ob neuere Versionen vorliegen | 📄 | ✅ |
 | VC3 | lädt die neueste Version herunter und kopiert sie auf den Client; zusätzlich SHA-256-Prüfung | 📄 👤 | ✅ |
 | VC4 | startet die App und beendet sich | 📄 | ✅ |
@@ -36,7 +36,7 @@ Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwu
 
 ```mermaid
 flowchart LR
-    S([Start]) --> VC1["VC1: Installation prüfen<br/>version.txt, App fehlt / vorhanden / läuft"]
+    S([Start]) --> VC1["VC1: Installation prüfen<br/>Dateiversion, App fehlt / vorhanden / läuft"]
     VC1 --> VC2["VC2: Server fragen (VS1)"]
     VC2 --> E{Entscheidung}
     E -- laden --> VC3["VC3: Paket laden (VS3)<br/>SHA-256 prüfen, Datei tauschen"]
@@ -48,7 +48,7 @@ flowchart LR
     P -- nein --> M
 ```
 
-Entscheidung (`Updateentscheidung.Entscheide`, im Code als Tabelle gleicher Form):
+Entscheidung (`Updateentscheidung.Entscheide`, im Code als Folge einfacher Abfragen: Version ungültig → App läuft → Update → App vorhanden → sonst Abbruch):
 
 | Serverantwort ↓ / Installation → | fehlt | vorhanden | läuft |
 |---|---|---|---|
@@ -75,13 +75,13 @@ Jede App hat einen eigenen Basispfad (`appsettings.Development.json`), darunter 
 1. Pfade in `UpdateWebService/appsettings.Development.json` anpassen.
 2. Bootloader veröffentlichen: `dotnet publish Bootloader -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o "<Bootloader-Basispfad>\1.0.0"`
 3. `UpdateWebService` starten (Profil `http`, Port 5150), Aufrufe in `UpdateWebService.http`.
-4. Bootloader herunterladen (`Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package -OutFile Bootloader.exe`) und starten: Er legt `SampleApplication\version.txt` mit `0.0` an, lädt 2.0.577.98, prüft die SHA-256 und startet die App.
-5. `version.txt` ändern (`1.0.172.5`, `abc`) oder den Service stoppen und den Bootloader erneut starten.
+4. Bootloader herunterladen (`Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package -OutFile Bootloader.exe`) und starten: Ohne installierte App fragt er mit `0.0`, lädt 2.0.577.98, prüft die SHA-256 und startet die App.
+5. Eine ältere `SampleApplication.exe` (z. B. aus `1.0.172.5`) in den Installationsordner kopieren, die App offen lassen oder den Service stoppen und den Bootloader erneut starten.
 
 ## Offen
 
 - **Security-Review** fehlt (Refresh ohne Authentifizierung, HTTP, Prüfsumme ohne Signatur), ebenso **Rate-Limiting** und **Caching** der Versionen.
-- **Zur Besprechung:** offene Annahmen (❓) und kleinere Funde aus dem Review (I9–I15, „wird noch untersucht“).
+- **Zur Besprechung:** offene Annahmen (❓), kleinere Funde aus dem Review (I9–I15, „wird noch untersucht“) und der nicht kanonische Ordner `1.002.352.32` (I16).
 - **Rückblick:** wo ich nicht YAGNI war, was raus kann, Fragen fürs Gespräch: [docs/rueckblick.md](docs/rueckblick.md)
 
 ## Weitere Unterlagen

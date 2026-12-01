@@ -2,17 +2,17 @@
 
 [← README](../README.md)
 
-Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopien von `whoami.exe`, `ping.exe` für „läuft“, `hostname.exe` für falsche Prüfsumme) statt der WPF-App. Die echte SampleApplication testet Tobias von Hand.
+Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopien von `whoami.exe`, `ping.exe` für „läuft“, `hostname.exe` für falsche Prüfsumme) statt der WPF-App. Nach der Umstellung auf die Dateiversion (A38) wurden 01–03, 06–08, 11 und 12 mit einer eigenen Probe-Konsolen-App wiederholt, veröffentlicht als Einzeldatei mit Dateiversion `1.0.0.0` und `2.0.0.0`. Die echte SampleApplication testet Tobias von Hand.
 
 | Nr | Fall | Erwartet | Ergebnis |
 |---|---|---|---|
-| 01 | Erstinstallation | lädt neueste, `version.txt` = neueste, startet, Exit 0 | ✅ |
+| 01 | Erstinstallation | lädt neueste, Dateiversion der App = neueste, startet, Exit 0, keine `version.txt` | ✅ |
 | 02 | erneut, aktuell | „aktuell“, startet, Exit 0 | ✅ |
-| 03 | `version.txt` = ältere Version | lädt neueste, startet | ✅ |
-| 04 | `version.txt` = `abc` | Server lehnt ab (400), Abbruch, Exit 1 (A28) | ✅ |
-| 05 | `version.txt` = `02.0` | nicht kanonisch, Abbruch, Exit 1 (A2) | ✅ |
-| 06 | App-Datei gelöscht | lädt neu (A27) | ✅ |
-| 07 | App läuft, Update steht an | Hinweis, lädt nicht, `version.txt` unverändert, Exit 0 (I1) | ✅ |
+| 03 | ältere EXE installiert (Dateiversion `1.0.0.0`) | lädt neueste, startet | ✅ |
+| 04 | ~~`version.txt` = `abc`~~ | entfällt mit A38: Dateiversion ist immer gültig | – |
+| 05 | ~~`version.txt` = `02.0`~~ | entfällt mit A38: Dateiversion ist immer kanonisch | – |
+| 06 | App-Datei gelöscht | lädt neu (A11) | ✅ |
+| 07 | App läuft, Update steht an | Hinweis, lädt nicht, EXE unverändert, Exit 0 (I1) | ✅ |
 | 08 | App läuft, aktuell | Hinweis „läuft bereits“, kein zweiter Prozess (I2) | ✅ |
 | 09 | Prüfsumme falsch, App installiert | Download verworfen, installierte startet (A29) | ✅ |
 | 10 | Prüfsumme falsch, nichts installiert | Abbruch, Exit 1 (A29) | ✅ |
