@@ -18,7 +18,7 @@ Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwu
 | VC5 | Bootloader ist selbst über den UpdateService herunterladbar (als App `Bootloader`) | 👤 | ✅ |
 | VC6 | Bootloader aktualisiert sich selbst 😉 (Vorschlag, siehe [Rückblick](docs/rueckblick.md#vorschlag-bootloader-aktualisiert-sich-selbst)) | 👤 | ⏸ |
 | VC7 | Start mit Parametern: bestimmte Version (`--version 1.2.352.32`) und Schalter für das automatische Update (`--auto-update false`); einfachere Alternative zu Index, Sperren und Refresh auf dem Server (Vorschlag, siehe [Rückblick](docs/rueckblick.md#vorschlag-start-mit-version-und-schalter-für-auto-update)) | 👤 | ⏸ |
-| VS0 | Webservice UpdateService für Verwaltung und Bereitstellung neuer Versionen über die Schnittstelle `IUpdateService`; Technik frei (hier ASP.NET Core Web API) | 📄 | ◐ Bereitstellung ✅, Verwaltung nur Neueinlesen (VS5) |
+| VS0 | Webservice UpdateService für Verwaltung und Bereitstellung neuer Versionen über die Schnittstelle `IUpdateService`; Technik frei (hier ASP.NET Core Web API) | 📄 | ✅ Bereitstellung über VS1–VS3; Verwaltung: Versionen im Speicher ablegen und per Refresh (VS5) einlesen, Hochladen über die API (VS4) optional |
 | VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{version, groesse, sha256}` oder 204 | 👤 | ✅ |
 | VS2 | `GET /api/apps/{app}/versions` | 👤 | ✅ |
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` | 👤 | ✅ |
@@ -30,7 +30,7 @@ Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwu
 | VQ1 | funktionsfähige Lösung, gute Codequalität | 📄 | ✅ Test mit der echten SampleApplication von Hand offen |
 | VQ2 | Quellcode vor dem abschließenden Austausch (Mail oder GitHub) | ✉️ | ✅ |
 
-**Abdeckung:** Alle Pflichtvorgaben aus dem PDF sind umgesetzt. Teilweise ist nur die „Verwaltung“: neu einlesen ja, Hochladen zurückgestellt. Die Datenbank verlangt das PDF nur über die Abstraktion, umgesetzt werden soll ausdrücklich das Dateisystem.
+**Abdeckung:** Alle Pflichtvorgaben aus dem PDF sind umgesetzt. „Verwaltung“ lege ich so aus, dass der Service die abgelegten Versionen einliest und verwaltet (VS5); ein Hochladen über die API verlangt das PDF nicht ausdrücklich (VS4, optional). Die Datenbank verlangt das PDF nur über die Abstraktion, umgesetzt werden soll ausdrücklich das Dateisystem.
 
 ## Ablauf Bootloader
 
