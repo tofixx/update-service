@@ -58,6 +58,23 @@ Der Bootloader liegt schon als eigene App `Bootloader` auf dem Server (VC5). Dam
 
 Voraussetzung: je Veröffentlichung eine neue Versionsnummer (I3). Offene Fragen: Was passiert, wenn der neue Bootloader nicht startet (zurück auf `.old`)? Selbst-Update vor oder nach dem App-Update? Und spätestens hier braucht es eine Signatur der Pakete, sonst tauscht ein manipulierter Server den Updater selbst aus.
 
+## Vorschlag: Start mit Version und Schalter für Auto-Update
+
+Optional über Kommandozeile (oder gleichnamig in `bootloader.json`):
+
+| Aufruf | Verhalten |
+|---|---|
+| `Bootloader.exe` | wie heute: neueste Version prüfen, ggf. laden, starten |
+| `Bootloader.exe --auto-update false` | nicht beim Server fragen, installierte Version starten (z. B. offline oder beim Testen) |
+| `Bootloader.exe --version 1.2.352.32` | genau diese Version installieren und starten, auch ein Downgrade; ist sie schon installiert, nur starten |
+
+Einbau in die bestehende Struktur:
+
+- `Einstellungen` liest die beiden Werte zusätzlich aus `args` (Kommandozeile vor `bootloader.json` vor Standard).
+- Für eine bestimmte Version holt der Bootloader Größe und SHA-256 über VS2 (`versions`) statt VS1 und lädt dann wie bisher per VS3; die Prüfsumme gilt also auch hier.
+- Die Entscheidungstabelle bekommt eine weitere Eingabe „Modus“ (neueste / bestimmte Version / kein Update); die Zeilen bleiben lesbar, neue Fälle werden als neue Zeilen sichtbar.
+- Offene Fragen: Darf ein Downgrade überhaupt erlaubt sein? Bleibt eine festgelegte Version beim nächsten Start ohne Parameter erhalten oder wird wieder aktualisiert? Ungültige oder unbekannte Version → Abbruch mit Hinweis.
+
 ## Mit mehr Zeit
 
 - Projekte zusammenlegen, Index streichen, solange keine Last bekannt ist.
