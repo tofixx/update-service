@@ -21,6 +21,21 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | VQ1 | erst funktionsfähig, Codequalität mindestens an 1–2 Klassen |
 | VQ2 | Quellcode vor dem Abschluss an Alex (Mail oder GitHub) |
 
+## Dateispeicher
+
+```
+<Basispfad>                                  aus appsettings, je App
+├── versionen.json                           Index, schreibt der Adapter beim Einlesen
+├── 1.0.172.5\                               Versionsordner = Versionsnummer
+│   └── SampleApplication.exe                <Datei> aus appsettings
+├── 1.2.352.32\
+│   └── SampleApplication.exe
+├── 2.0.577.96\
+│   └── SampleApplication.exe
+└── 2.0.577.98\
+    └── SampleApplication.exe
+```
+
 ## Annahmen zur Besprechung
 
 ✅ entschieden · ❓ offen
@@ -49,3 +64,4 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A20 | VS1–VS3 | App-Name ohne Unterscheidung von Groß- und Kleinschreibung | ❓ |
 | A21 | VD3 | JSON-Index fehlt und Schalter aus → Start ohne Fehler, App liefert eine leere Liste, bis der Index erzeugt ist (Schalter beim nächsten Start oder VS5) | ✅ |
 | A22 | VS1, VS2, VC3 | SHA-256 als Hex-Text in Kleinbuchstaben (64 Zeichen) | ❓ |
+| A23 | VD3 | konfigurierter Basispfad fehlt → Einlesen schlägt mit Fehler fehl, statt still leer zu bleiben | ❓ |

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UpdateWebService.Kern\UpdateWebService.Kern.csproj" />
+    <InternalsVisibleTo Include="UpdateWebServiceTests" />
   </ItemGroup>
 
   <PropertyGroup>
