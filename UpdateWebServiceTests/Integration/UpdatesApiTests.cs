@@ -1,6 +1,8 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using UpdateWebService.Adapter.Dateisystem;
 
 namespace UpdateWebServiceTests.Integration;
 
@@ -72,4 +74,23 @@ public sealed class UpdatesApiTests(UpdateWebServiceFactory factory) : IClassFix
     [Fact, Trait("Vertrag", "VS5")]
     public async Task VS5_ist_kein_GET()
         => Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _client.GetAsync($"{Basis}/refresh")).StatusCode);
+
+    [Fact, Trait("Issue", "I4")]
+    public async Task VS5_liefert_409_wenn_bereits_eine_Aktualisierung_laeuft()
+    {
+        var storage = factory.Services.GetRequiredService<FilesystemUpdateStorage>();
+
+        await storage.AktualisierungsSperre.WaitAsync();
+        try
+        {
+            var antwort = await _client.PostAsync($"{Basis}/refresh", null);
+
+            Assert.Equal(HttpStatusCode.Conflict, antwort.StatusCode);
+            Assert.Equal("application/problem+json", antwort.Content.Headers.ContentType?.MediaType);
+        }
+        finally
+        {
+            storage.AktualisierungsSperre.Release();
+        }
+    }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using UpdateWebService.Kern.Anwendung;
 
 namespace UpdateWebService.Fehler;
 
@@ -7,19 +8,22 @@ public sealed class FehlerZuProblemDetails(IProblemDetailsService problemDetails
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception fehler, CancellationToken ct)
     {
-        if (fehler is not ArgumentException) return false;
+        var (status, titel) = fehler switch
+        {
+            ArgumentException => (StatusCodes.Status400BadRequest, "Ungültige Anfrage"),
+            AktualisierungLaeuftFehler => (StatusCodes.Status409Conflict, "Aktualisierung läuft bereits"),
+            _ => (0, "")
+        };
 
-        http.Response.StatusCode = StatusCodes.Status400BadRequest;
+        if (status == 0)
+            return false;
+
+        http.Response.StatusCode = status;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = http,
             Exception = fehler,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Ungültige Anfrage",
-                Detail = fehler.Message
-            }
+            ProblemDetails = new ProblemDetails { Status = status, Title = titel, Detail = fehler.Message }
         });
     }
 }

@@ -10,6 +10,10 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
     private const string IndexDatei = "versionen.json";
     private static readonly JsonSerializerOptions JsonOptionen = new() { WriteIndented = true };
 
+    private readonly SemaphoreSlim _indexSperre = new(1, 1);
+
+    internal SemaphoreSlim AktualisierungsSperre { get; } = new(1, 1);
+
     public async Task EinlesenAsync(CancellationToken ct = default)
     {
         foreach (var app in optionen.Apps)
@@ -29,11 +33,25 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
     public async Task<IReadOnlyList<Paketversion>> VersionenAsync(string app, CancellationToken ct = default)
     {
         var eintrag = Finde(app);
-        var pfad = eintrag is null ? null : Path.Combine(eintrag.Basispfad, IndexDatei);
-        if (pfad is null || !File.Exists(pfad)) return [];
+        if (eintrag is null)
+            return [];
 
-        await using var index = File.OpenRead(pfad);
-        var eintraege = await JsonSerializer.DeserializeAsync<List<IndexEintrag>>(index, JsonOptionen, ct) ?? [];
+        var pfad = Path.Combine(eintrag.Basispfad, IndexDatei);
+        List<IndexEintrag> eintraege;
+        await _indexSperre.WaitAsync(ct);
+        try
+        {
+            if (!File.Exists(pfad))
+                return [];
+
+            await using var index = File.OpenRead(pfad);
+            eintraege = await JsonSerializer.DeserializeAsync<List<IndexEintrag>>(index, JsonOptionen, ct) ?? [];
+        }
+        finally
+        {
+            _indexSperre.Release();
+        }
+
         return eintraege.Select(e => new Paketversion(Version.Parse(e.Version), e.Groesse, e.Sha256)).ToList();
     }
 
@@ -47,7 +65,37 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
         return Task.FromResult(paket);
     }
 
-    private static async Task EinlesenAsync(DateisystemApp app, CancellationToken ct)
+    private async Task EinlesenAsync(DateisystemApp app, CancellationToken ct)
+    {
+        if (!await AktualisierungsSperre.WaitAsync(0, ct))
+            throw new AktualisierungLaeuftFehler();
+
+        try
+        {
+            var eintraege = await LiesVersionsordnerAsync(app, ct);
+            var index = Path.Combine(app.Basispfad, IndexDatei);
+            var neu = index + ".tmp";
+
+            await using (var datei = File.Create(neu))
+                await JsonSerializer.SerializeAsync(datei, eintraege, JsonOptionen, ct);
+
+            await _indexSperre.WaitAsync(ct);
+            try
+            {
+                File.Move(neu, index, overwrite: true);
+            }
+            finally
+            {
+                _indexSperre.Release();
+            }
+        }
+        finally
+        {
+            AktualisierungsSperre.Release();
+        }
+    }
+
+    private static async Task<List<IndexEintrag>> LiesVersionsordnerAsync(DateisystemApp app, CancellationToken ct)
     {
         var eintraege = new List<IndexEintrag>();
         foreach (var ordner in Directory.EnumerateDirectories(app.Basispfad))
@@ -58,8 +106,7 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
             eintraege.Add(new IndexEintrag(version.ToString(), new FileInfo(datei).Length, await HashAsync(datei, ct)));
         }
 
-        await using var index = File.Create(Path.Combine(app.Basispfad, IndexDatei));
-        await JsonSerializer.SerializeAsync(index, eintraege, JsonOptionen, ct);
+        return eintraege;
     }
 
     private DateisystemApp? Finde(string app)
