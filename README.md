@@ -8,24 +8,30 @@ Gemeinsam für beide Seiten: `Updater.Vertrag` (`IUpdateService`, `UpdateInfo`, 
 
 ## Vertrag
 
-| ID | Vorgabe |
-|---|---|
-| VC1 | Bootloader prüft die installierte Version; liest sie aus einer Versionsdatei, die er selbst anlegt (Tobias) |
-| VC2 | fragt den UpdateService nach neueren Versionen |
-| VC3 | lädt die neueste Version und kopiert sie auf den Client; prüft vorher die SHA-256 (Tobias) |
-| VC4 | startet die App und beendet sich |
-| VC5 | Bootloader ist selbst über den UpdateService herunterladbar, als App `Bootloader` über VS1–VS3 (Tobias) |
-| VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{Version, Größe, SHA-256}` oder 204 (Tobias) |
-| VS2 | `GET /api/apps/{app}/versions` (Tobias) |
-| VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
-| VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) – zurückgestellt, erst Durchstich mit Pflichtteil |
-| VS5 | `POST /api/apps/{app}/refresh` liest den Ordner der App neu ein, schreibt `versionen.json` und liefert die Versionsliste (Tobias) – Authentifizierung noch hinzufügen |
-| VS6 | UpdateWebService im Container, Basispfad per Volume-Mount (Tobias) – später |
-| VD1 | Versionen im Dateisystem oder in relationaler DB, umschaltbar über `IUpdateStorage` |
-| VD2 | Auswahl per Konfigurationsschlüssel des UpdateService |
-| VD3 | `FilesystemUpdateStorage` umgesetzt und angebunden |
-| VQ1 | erst funktionsfähig, Codequalität mindestens an 1–2 Klassen |
-| VQ2 | Quellcode vor dem Abschluss an Alex (Mail oder GitHub) |
+Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwurf). Stand: ✅ erfüllt · ◐ teilweise · ⏸ zurückgestellt
+
+| ID | Vorgabe | Quelle | Stand |
+|---|---|---|---|
+| VA1 | 3-Tier-Anwendung, die das Update der „Sample Application“ übernimmt (ohne deren Quellcode): Client · Server · Storage | 📄 | ✅ |
+| VC1 | Bootloader wird vom Endanwender gestartet und prüft die installierte Version. Umsetzung: liest sie aus `version.txt`, die er selbst anlegt (👤, siehe A38) | 📄 👤 | ✅ |
+| VC2 | fragt einen entfernten Webservice, ob neuere Versionen vorliegen | 📄 | ✅ |
+| VC3 | lädt die neueste Version herunter und kopiert sie auf den Client; zusätzlich SHA-256-Prüfung (👤) | 📄 👤 | ✅ |
+| VC4 | startet die App und beendet sich (Debug-Build bleibt offen, A37) | 📄 | ✅ |
+| VC5 | Bootloader ist selbst über den UpdateService herunterladbar, als App `Bootloader` über VS1–VS3 | 👤 | ✅ |
+| VS0 | Webservice mit technischem Namen UpdateService für Verwaltung und Bereitstellung neuer Versionen, veröffentlicht über einen Serviceendpunkt mit Schnittstelle `IUpdateService`; Entwurf, Technik, Hosting und Protokoll frei. Umsetzung: ASP.NET Core Web API, Projekt `UpdateWebService`, Klasse `UpdateService` | 📄 | ◐ Bereitstellung ✅, Verwaltung nur Refresh (VS5), Hochladen (VS4) zurückgestellt |
+| VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{Version, Größe, SHA-256}` oder 204 | 👤 | ✅ |
+| VS2 | `GET /api/apps/{app}/versions` | 👤 | ✅ |
+| VS3 | `GET /api/apps/{app}/versions/{version}/package` | 👤 | ✅ |
+| VS4 | `POST /api/apps/{app}/versions/{version}` zum Hochladen (Verwaltung) | 👤 | ⏸ erst Durchstich mit Pflichtteil |
+| VS5 | `POST /api/apps/{app}/refresh` liest den Ordner der App neu ein, schreibt `versionen.json` und liefert die Versionsliste | 👤 | ✅ ohne Authentifizierung (A34) |
+| VS6 | UpdateWebService im Container, Basispfad per Volume-Mount | 👤 | ⏸ später |
+| VD1 | Versionen im Dateisystem oder in einer relationalen Datenbank speicherbar, umschaltbar über die Abstraktionsschicht `IUpdateStorage`; nicht gleichzeitig nötig | 📄 | ✅ Dateisystem, Datenbank als Gerüst (A9) |
+| VD2 | Wahl des Speichers über einen Konfigurationsschlüssel in der Konfigurationsdatei des UpdateService | 📄 | ✅ `UpdateStorage:Provider` |
+| VD3 | `FilesystemUpdateStorage` realisieren und an den UpdateService anbinden | 📄 | ✅ |
+| VQ1 | funktionsfähige Lösung unter Berücksichtigung der Eckdaten; gute Codequalität mindestens an 1–2 Klassen | 📄 | ✅ 105 Tests, Ende-zu-Ende mit Probe-App; Test mit der echten SampleApplication von Hand offen |
+| VQ2 | Quellcode vor dem abschließenden Austausch (Mail oder GitHub) | ✉️ | ✅ GitHub |
+
+**Abdeckung:** Alle Pflichtvorgaben aus dem PDF sind umgesetzt. Teilweise ist nur die „Verwaltung“ (VS0): neu einlesen ja, Hochladen zurückgestellt. Die Datenbank fordert das PDF nur über die Abstraktion, umgesetzt werden soll ausdrücklich das Dateisystem. Zur Besprechung: Die installierte Version kommt aus `version.txt`, nicht aus der Dateiversion der EXE (A38).
 
 ## Dateispeicher (Server)
 
@@ -143,7 +149,7 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | A27 | VC1 | App-Datei fehlt → fragt mit `0.0` wie bei der Erstinstallation | ❓ |
 | A28 | VC1 | Server lehnt die Version aus `version.txt` ab (400) → Abbruch mit Hinweis | ❓ |
 | A29 | VC3 | Prüfsumme falsch → Download verwerfen, installierte Version starten, sonst Abbruch | ❓ |
-| A30 | VC3, VC4 | App läuft schon → Bootloader lädt und startet nichts, sondern zeigt einen Hinweis (Update bitte nach dem Schließen); erkannt am Prozess mit demselben Dateipfad. Datei trotzdem gesperrt → Abbruch mit Hinweis | ❓ |
+| A30 | VC3, VC4 | App läuft schon → Bootloader lädt und startet nichts, sondern zeigt einen Hinweis (Update bitte nach dem Schließen); erkannt daran, dass sich die App-Datei nicht exklusiv öffnen lässt (Dateisperre, I5). Fehlende Schreibrechte gelten nicht als „läuft“; Datei beim Ersetzen trotzdem gesperrt → Abbruch mit Hinweis | ❓ |
 | A31 | VC2 | Server antwortet nicht binnen 5 s → gilt als nicht erreichbar | ❓ |
 | A32 | VC5 | Bootloader als framework-abhängige Einzeldatei (braucht .NET 10 auf dem Client) | ❓ |
 | A33 | VS3 | Download ohne Dateinamen (kein `Content-Disposition`); der Bootloader speichert selbst unter `<Datei>` | ❓ |
@@ -151,10 +157,14 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | A35 | VS5 | Refresh für eine nicht konfigurierte App → 404 (anders als VS2, das eine leere Liste liefert) | ❓ |
 | A36 | VS3 | Download prüft den Index nicht: jede vorhandene Datei unter `<Basispfad>\<Versionsnummer>\<Datei>` ist über die genaue Versionsnummer abrufbar, auch wenn sie noch nicht eingelesen ist; als Update angeboten (VS1/VS2) wird sie erst nach Refresh oder Neustart | ❓ |
 | A37 | VC4 | Nur in der Entwicklung (Debug-Build) bleibt der Bootloader am Ende offen bis zum Tastendruck (nach Start, Hinweis oder Abbruch), damit die Ausgabe lesbar bleibt; ohne Konsole (Eingabe umgeleitet) nie. Der veröffentlichte Release-Build beendet sich immer sofort wie in VC4, Hinweise und Abbruchgründe sind dann nur kurz sichtbar (Tobias) | ✅ |
+| A38 | VC1 | Installierte Version kommt aus `version.txt` (zum Ausprobieren von Hand änderbar), nicht aus der Dateiversion der EXE (`FileVersionInfo`, bei der SampleApplication gesetzt). Läuft auseinander, wenn jemand die EXE von Hand tauscht | ❓ |
+| A39 | VS5, VD3 | Es läuft höchstens eine Aktualisierung zur Zeit, auch über verschiedene Apps hinweg; eine zweite bekommt sofort 409 und wird nicht eingereiht. Sperren gelten nur innerhalb eines Service-Prozesses | ❓ |
 
 ## Offen
 
-- **Security-Review fehlt grundsätzlich.** Bekannte Ansatzpunkte: VS5 ohne Authentifizierung (A34); Bootloader spricht HTTP, Prüfsumme kommt über denselben Kanal wie das Paket (keine Signatur, schützt nur vor kaputten Downloads, nicht vor Manipulation); keine Begrenzung von Anfragen; Bootloader startet die geladene Datei ohne weitere Prüfung.
+- **Security-Review fehlt grundsätzlich.** Bekannte Ansatzpunkte: VS5 ohne Authentifizierung (A34); Bootloader spricht HTTP, Prüfsumme kommt über denselben Kanal wie das Paket (keine Signatur, schützt nur vor kaputten Downloads, nicht vor Manipulation); Bootloader startet die geladene Datei ohne weitere Prüfung.
+- **Kein Rate-Limiting (DoS).** Jeder Refresh (VS5) liest alle Versionsordner und hasht alle Dateien. Parallel wird zwar abgewiesen (409), nacheinander lässt er sich aber beliebig oft auslösen und belegt dann Platte und CPU. Ebenso sind VS1–VS3 unbegrenzt. Abhilfe: Authentifizierung für VS5, ASP.NET-Rate-Limiter je Client.
+- **Caching der Versionen.** Der Index wird bei jeder VS1/VS2-Anfrage aus `versionen.json` gelesen (kein Cache). Bei Last: Index je App im Speicher halten, beim Einlesen und Refresh austauschen; der Kern bleibt davon unberührt. Bei mehreren Service-Instanzen bräuchte es eine gemeinsame Quelle (Datenbank-Adapter).
 
 ## Bekannte Issues
 
@@ -163,8 +173,8 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | I1 | VC3, A30 | App läuft und ein Update steht an: Bootloader stürzt mit `UnauthorizedAccessException` ab (Windows sperrt die laufende EXE, gefangen wird nur `IOException`). Kein Schaden: Download wird verworfen, alte EXE und `version.txt` bleiben, nach Schließen der App klappt das Update. A30 („Abbruch mit Hinweis“) ist damit nicht erfüllt | ✅ behoben (Test 07): Bootloader erkennt die laufende App und zeigt einen Hinweis; gesperrte Datei wird zusätzlich abgefangen |
 | I2 | VC4 | App läuft und ist aktuell: Bootloader startet sie ein zweites Mal, ohne zu prüfen, ob sie schon läuft | ✅ behoben (Test 08): kein zweiter Start, Hinweis „läuft bereits“ |
 | I3 | VC5, A16 | Bootloader wurde mehrfach unter derselben Version `1.0.0` neu veröffentlicht. Der Index kennt dann den alten Hash, bis Refresh oder Neustart; ein Client mit Prüfung würde den Download ablehnen | offen: je Veröffentlichung Version erhöhen (`<Version>` im csproj und Ordnername) |
-| I4 | VS5, A16 | Refresh schreibt `versionen.json` mit `File.Create`, während parallele Anfragen sie lesen können; dann scheitert eine der beiden mit einem Dateizugriffsfehler (500) | offen: in temporäre Datei schreiben und austauschen, oder Index im Speicher halten |
-| I5 | VC4, A30 | Laufende App wird über `Process.MainModule` erkannt; bei Prozessen eines anderen Benutzers oder mit Adminrechten schlägt der Zugriff fehl und die App gilt als nicht laufend. Dann greift beim Update nur das Sicherheitsnetz (Abbruch mit Hinweis), bei aktueller App startet eine zweite Instanz | offen, für die Probe hingenommen |
+| I4 | VS5, A16 | Refresh schreibt `versionen.json` mit `File.Create`, während parallele Anfragen sie lesen können; dann scheitert eine der beiden mit einem Dateizugriffsfehler (500) | ✅ behoben (`FilesystemUpdateStorageSperreTests`, Integration 409): Ordner lesen und hashen vorab ohne Sperre, Index in `.tmp` schreiben und austauschen; eine Aktualisierung zur Zeit (zweite → 409), Lesende warten kurz auf den Tausch. Gilt nur innerhalb eines Service-Prozesses |
+| I5 | VC4, A30 | Laufende App wird über `Process.MainModule` erkannt; bei Prozessen eines anderen Benutzers oder mit Adminrechten schlägt der Zugriff fehl und die App gilt als nicht laufend. Dann greift beim Update nur das Sicherheitsnetz (Abbruch mit Hinweis), bei aktueller App startet eine zweite Instanz | ✅ behoben (Tests 07/08, `DateisperreTests`): Erkennung über die Dateisperre statt über die Prozessliste, funktioniert für jeden Benutzer und jede Rechtestufe; Restrisiko: hält ein anderes Programm die Datei kurz offen (Virenscanner), meldet der Bootloader „läuft bereits“ |
 
 ## Historie
 
@@ -177,3 +187,7 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | 2026-12-01 | Feedback: eigener Typ `Versionsnummer` durch `System.Version` ersetzt; A1–A5 folgen damit `System.Version`, Versionsordner müssen kanonisch heißen | `System.Version` ist schon vergleichbar, eigener Typ und 25 Tests dafür entfallen; die Grundannahmen bleiben als schmale Tests an Auswahlregel und Service |
 | 2026-12-01 | Nur kanonische Versionen: `System.Version` liest `02.0` als `2.0`, wir lassen nur die Schreibweise zu, die `ToString()` wieder erzeugt (`text == version.ToString()`), für Aufrufe (sonst 400) und Versionsordner (sonst übersprungen) | Entscheidung „keine führenden Nullen“ (A2) bleibt gültig; eine Version hat genau eine Schreibweise, sonst passen Index (`2.0`) und Ordnername (`02.0`) nicht zusammen und der Download findet die Datei nicht |
 | 2026-12-01 | Feedback: I1 und I2 behoben; Bootloader prüft vorher, ob die App läuft (`Schritt.Beenden`) | Kein Absturz, kein zweiter Start |
+| 2026-12-01 | `Program.cs` als Klasse mit `Main`, die den Ablauf VC1–VC4 in fünf Zeilen zeigt | Programmfluss auf einen Blick, Einzelschritte als Methoden |
+| 2026-12-01 | I5 behoben: laufende App wird über die Dateisperre erkannt (`Dateisperre.IstGesperrt`), Prozesssuche über `MainModule` entfällt | Funktioniert ohne Sonderrechte und prüft genau das, was fürs Update zählt: ob sich die Datei ersetzen lässt |
+| 2026-12-01 | Vertrag um Quelle (PDF, Mail, Tobias) und Stand ergänzt, Pflichtvorgaben aus dem PDF vollständig aufgenommen (VA1, VS0) | Abdeckung der Aufgabe auf einen Blick |
+| 2026-12-01 | I4 behoben: zwei Sperren (`SemaphoreSlim`) im Dateisystem-Adapter, eine für die Aktualisierung (zweite → `AktualisierungLaeuftFehler` → 409), eine für Lesen und Tausch des Index; Hashen vorab ohne Sperre, Freigabe immer im `finally` | Kein Dateikonflikt zwischen Refresh und Anfragen; Lesende warten nie auf das Hashen. Test ohne Lese-Sperre nachweislich rot |
