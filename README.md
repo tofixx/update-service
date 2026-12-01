@@ -2,7 +2,7 @@
 
 Bootloader (Client) → UpdateWebService (Server) → `IUpdateStorage` (Dateisystem / Datenbank). Außen 3-Tier, innen hexagonal: Der Kern kennt weder ASP.NET noch Dateipfade. Gemeinsam für Server und Bootloader sind nur der Vertrag (`Updater.Vertrag`) und ein typisierter Client (`Updater.Client`). 124 Tests, testgetrieben gebaut.
 
-**Erster Download des Bootloaders** (Service läuft lokal): http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package
+**Erster Download des Bootloaders** (Service läuft lokal): http://localhost:5150/api/apps/Bootloader/versions/1.1.0/package
 
 ## Kernfunktionen
 
@@ -73,9 +73,9 @@ Jede App hat einen eigenen Basispfad (`appsettings.Development.json`), darunter 
 ## Ausprobieren
 
 1. Pfade in `UpdateWebService/appsettings.Development.json` anpassen.
-2. Bootloader veröffentlichen: `dotnet publish Bootloader -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o "<Bootloader-Basispfad>\1.0.0"`
+2. Bootloader veröffentlichen: `dotnet publish Bootloader -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=none -o "<Bootloader-Basispfad>\1.1.0"` (je Veröffentlichung eine neue Versionsnummer in `Bootloader.csproj`, I3)
 3. `UpdateWebService` starten (Profil `http`, Port 5150), Aufrufe in `UpdateWebService.http`.
-4. Bootloader herunterladen (`Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package -OutFile Bootloader.exe`) und starten: Ohne installierte App fragt er mit `0.0`, lädt 2.0.577.98, prüft die SHA-256 und startet die App.
+4. Bootloader herunterladen (`Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.1.0/package -OutFile Bootloader.exe`) und starten: Ohne installierte App fragt er mit `0.0`, lädt 2.0.577.98, prüft die SHA-256 und startet die App.
 5. Eine ältere `SampleApplication.exe` (z. B. aus `1.0.172.5`) in den Installationsordner kopieren, die App offen lassen oder den Service stoppen und den Bootloader erneut starten.
 
 ## Offen

@@ -29,7 +29,8 @@ Hier konkret, `<Basisverzeichnis>` ist der gemeinsame Ordner von Repo, SampleApp
 │   └── <Version>\SampleApplication.exe
 └── Bootloader\                              Basispfad App "Bootloader"
     ├── versionen.json
-    └── 1.0.0\Bootloader.exe                 aus dotnet publish (siehe Ausprobieren)
+    ├── 1.0.0\Bootloader.exe                 erste Fassung (liest version.txt)
+    └── 1.1.0\Bootloader.exe                 liest die Dateiversion (A38), aus dotnet publish (siehe Ausprobieren)
 ```
 
 `versionen.json` wird geschrieben beim Start (für alle Apps, wenn `UpdateStorage:Dateisystem:BeimStartEinlesen` an ist) und per `POST /api/apps/{app}/refresh` (nur diese App, VS5). Bei jeder Anfrage wird sie nur gelesen. Format:
