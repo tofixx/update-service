@@ -23,3 +23,4 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | 15 | Netzabbruch während des Downloads (Test-Server bricht nach 1000 von 1 000 000 Bytes ab), App installiert | installierte startet (A6), keine `.download`-Reste (I7) | ✅ |
 | 16 | Netzabbruch während des Downloads, nichts installiert | Abbruch mit Grund, Exit 1 (I7) | ✅ |
 | 17 | Service-Start mit leerem `Basispfad` | Start schlägt mit `OptionsValidationException` „Basispfad fehlt“ fehl (I8) | ✅ |
+| 18 | Abbruch im eigenen Konsolenfenster, Release-Build | Fenster bleibt offen bis Tastendruck, Grund lesbar (A37) | ✅ |

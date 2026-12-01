@@ -124,7 +124,7 @@ internal static class Program
                 return 0;
             case Schritt.Abbrechen abbrechen:
                 Console.Error.WriteLine(abbrechen.Grund);
-                WarteAufTaste();
+                WarteAufTaste(auchImRelease: true);
                 return 1;
             default:
                 throw new UnreachableException();
@@ -134,12 +134,13 @@ internal static class Program
     private static Schritt NichtErreichbar(string grund, LokalerStand lokal)
         => Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(grund), lokal.Zustand);
 
-    private static void WarteAufTaste()
+    private static void WarteAufTaste(bool auchImRelease = false)
     {
-#if DEBUG
+#if !DEBUG
+        if (!auchImRelease) return;
+#endif
         if (Console.IsInputRedirected) return;
         Console.WriteLine("Taste drücken zum Beenden.");
         Console.ReadKey(intercept: true);
-#endif
     }
 }

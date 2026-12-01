@@ -90,6 +90,6 @@ Jede App hat einen eigenen Basispfad (`appsettings.Development.json`), darunter 
 | [docs/rueckblick.md](docs/rueckblick.md) | Rückblick: Aufwand, KI-Einsatz, Fragen fürs Abschlussgespräch |
 | [docs/annahmen.md](docs/annahmen.md) | alle Annahmen A1–A39 mit Status |
 | [docs/issues.md](docs/issues.md) | offene Punkte und bekannte Issues I1–I15 |
-| [docs/testmatrix.md](docs/testmatrix.md) | Ende-zu-Ende-Test des Bootloaders (17 Fälle) |
+| [docs/testmatrix.md](docs/testmatrix.md) | Ende-zu-Ende-Test des Bootloaders (18 Fälle) |
 | [docs/ablage.md](docs/ablage.md) | Ablage auf Server und Client, Format von `versionen.json` |
 | [docs/historie.md](docs/historie.md) | Entscheidungen und Änderungen mit Begründung |
