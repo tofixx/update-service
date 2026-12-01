@@ -1,6 +1,22 @@
 @UpdateWebService_HostAddress = http://localhost:5150
+@App = SampleApplication
 
-GET {{UpdateWebService_HostAddress}}/weatherforecast/
+### VS1: Update für installierte Version (200 mit UpdateInfo oder 204)
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=1.0.172.5
 Accept: application/json
 
-###
+### VS1: schon aktuell → 204
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=2.0.577.98
+
+### VS1: ungültige Version → 400 (A13)
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=01.2
+
+### VS2: alle Versionen
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions
+Accept: application/json
+
+### VS3: Paket herunterladen
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/2.0.577.98/package
+
+### VS3: unbekannte Version → 404
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/9.9/package

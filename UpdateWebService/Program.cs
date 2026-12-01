@@ -1,16 +1,20 @@
 using Updater.Vertrag;
 using UpdateWebService.Adapter;
+using UpdateWebService.Fehler;
 using UpdateWebService.Kern.Anwendung;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddUpdateStorage(builder.Configuration);
-builder.Services.AddSingleton<IUpdateService, UpdateService>();
-
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services
+    .AddUpdateStorage(builder.Configuration)
+    .AddSingleton<IUpdateService, UpdateService>()
+    .AddFehlerbehandlung()
+    .AddOpenApi()
+    .AddControllers();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

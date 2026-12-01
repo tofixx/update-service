@@ -15,6 +15,7 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
 | VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) – zurückgestellt, erst Durchstich mit Pflichtteil |
 | VS5 | `POST /api/apps/refresh` liest die App-Verzeichnisse neu ein und schreibt den JSON-Index (Tobias) – später; Authentifizierung hinzufügen |
+| VS6 | UpdateWebService im Container, Basispfad per Volume-Mount (Tobias) – später |
 | VD1 | Versionen im Dateisystem oder in relationaler DB, umschaltbar über `IUpdateStorage` |
 | VD2 | Auswahl per Konfigurationsschlüssel des UpdateService |
 | VD3 | `FilesystemUpdateStorage` umgesetzt und angebunden |
@@ -65,3 +66,4 @@ Bootloader (Client) → UpdateWebService (Server) → IUpdateStorage (Dateisyste
 | A21 | VD3 | JSON-Index fehlt und Schalter aus → Start ohne Fehler, App liefert eine leere Liste, bis der Index erzeugt ist (Schalter beim nächsten Start oder VS5) | ✅ |
 | A22 | VS1, VS2, VC3 | SHA-256 als Hex-Text in Kleinbuchstaben (64 Zeichen) | ❓ |
 | A23 | VD3 | konfigurierter Basispfad fehlt → Einlesen schlägt mit Fehler fehl, statt still leer zu bleiben | ❓ |
+| A24 | VS1, VS2 | JSON-Felder in camelCase: `version`, `groesse`, `sha256` | ❓ |
