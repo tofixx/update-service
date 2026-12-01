@@ -19,7 +19,7 @@ Gemeinsam für beide Seiten: `Updater.Vertrag` (`IUpdateService`, `UpdateInfo`, 
 | VS2 | `GET /api/apps/{app}/versions` (Tobias) |
 | VS3 | `GET /api/apps/{app}/versions/{version}/package` (Tobias) |
 | VS4 | `POST /api/apps/{app}/versions/{version}` für die Verwaltung (Tobias) – zurückgestellt, erst Durchstich mit Pflichtteil |
-| VS5 | `POST /api/apps/refresh` liest die App-Verzeichnisse neu ein und schreibt den JSON-Index (Tobias) – später; Authentifizierung hinzufügen |
+| VS5 | `POST /api/apps/{app}/refresh` liest den Ordner der App neu ein, schreibt `versionen.json` und liefert die Versionsliste (Tobias) – Authentifizierung noch hinzufügen |
 | VS6 | UpdateWebService im Container, Basispfad per Volume-Mount (Tobias) – später |
 | VD1 | Versionen im Dateisystem oder in relationaler DB, umschaltbar über `IUpdateStorage` |
 | VD2 | Auswahl per Konfigurationsschlüssel des UpdateService |
@@ -57,7 +57,7 @@ Hier konkret, `<Basisverzeichnis>` ist der gemeinsame Ordner von Repo, SampleApp
     └── 1.0.0\Bootloader.exe                 aus dotnet publish (siehe Ausprobieren)
 ```
 
-`versionen.json` (wird beim Start neu geschrieben, wenn `BeimStartEinlesen` an ist):
+`versionen.json` wird geschrieben beim Start (für alle Apps, wenn `UpdateStorage:Dateisystem:BeimStartEinlesen` an ist) und per `POST /api/apps/{app}/refresh` (nur diese App, VS5). Bei jeder Anfrage wird sie nur gelesen. Format:
 
 ```json
 [
@@ -126,6 +126,13 @@ Der Bootloader installiert neben sich selbst:
 | A31 | VC2 | Server antwortet nicht binnen 5 s → gilt als nicht erreichbar | ❓ |
 | A32 | VC5 | Bootloader als framework-abhängige Einzeldatei (braucht .NET 10 auf dem Client) | ❓ |
 | A33 | VS3 | Download ohne Dateinamen (kein `Content-Disposition`); der Bootloader speichert selbst unter `<Datei>` | ❓ |
+| A34 | VS5 | Refresh ohne Authentifizierung (nur für die Probe) | ❓ |
+| A35 | VS5 | Refresh für eine nicht konfigurierte App → 404 (anders als VS2, das eine leere Liste liefert) | ❓ |
+| A36 | VS3 | Download prüft den Index nicht: jede vorhandene Datei unter `<Basispfad>\<Versionsnummer>\<Datei>` ist über die genaue Versionsnummer abrufbar, auch wenn sie noch nicht eingelesen ist; als Update angeboten (VS1/VS2) wird sie erst nach Refresh oder Neustart | ❓ |
+
+## Offen
+
+- **Security-Review fehlt grundsätzlich.** Bekannte Ansatzpunkte: VS5 ohne Authentifizierung (A34); Bootloader spricht HTTP, Prüfsumme kommt über denselben Kanal wie das Paket (keine Signatur, schützt nur vor kaputten Downloads, nicht vor Manipulation); keine Begrenzung von Anfragen; Bootloader startet die geladene Datei ohne weitere Prüfung.
 
 ## Historie
 
@@ -134,3 +141,4 @@ Der Bootloader installiert neben sich selbst:
 | 2026-12-01 | `Pruefsumme` nach `Updater.Vertrag`; Adapter und Bootloader rechnen damit | Das Hash-Format (A22) gehört zum Vertrag; vorher zwei Kopien, die auseinanderlaufen konnten |
 | 2026-12-01 | `UpdateRouten` im Vertrag, typisierter Client `Updater.Client`; Bootloader nutzt ihn statt eigener URLs und Statuscodes | Routen und Statuscodes nur an einer Stelle; Client-Tests laufen gegen die echte API und fangen Brüche zwischen Server und Bootloader |
 | 2026-12-01 | Fehler: Integrationstests zufällig rot. Die Test-Factory lud `appsettings.Development.json` mit, jeder Testhost las den echten Bootloader-Ordner ein, parallele Testklassen schrieben gleichzeitig dieselbe `versionen.json` (und in den echten Ordner). Lösung: Umgebung `Testing` in der Factory, `Testverzeichnis` räumt robust auf | Tests dürfen nur ihre eigenen Temp-Ordner kennen |
+| 2026-12-01 | VS5 vorgezogen: `POST /api/apps/{app}/refresh` über neues Interface `IUpdateVerwaltung` im Vertrag, Port `IUpdateStorage.AktualisierenAsync` | Neue Versionen ins Verzeichnis legen und ohne Neustart ausliefern; Verwaltung bleibt vom Bootloader-Vertrag `IUpdateService` getrennt |

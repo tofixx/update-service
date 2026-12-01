@@ -6,6 +6,7 @@ public static class UpdateRouten
     public const string Updates = "updates";
     public const string Versionen = "versions";
     public const string Paket = "versions/{version}/package";
+    public const string Aktualisieren = "refresh";
     public const string InstallierteVersion = "currentVersion";
 
     public static string UpdatesFuer(string app, string installierteVersion)
@@ -16,6 +17,9 @@ public static class UpdateRouten
 
     public static string PaketFuer(string app, string version)
         => $"{BasisFuer(app)}/{Paket.Replace("{version}", Uri.EscapeDataString(version))}";
+
+    public static string AktualisierenFuer(string app)
+        => $"{BasisFuer(app)}/{Aktualisieren}";
 
     private static string BasisFuer(string app)
         => Basis.Replace("{app}", Uri.EscapeDataString(app));

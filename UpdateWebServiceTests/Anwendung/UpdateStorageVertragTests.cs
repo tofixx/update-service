@@ -59,6 +59,22 @@ public abstract class UpdateStorageVertragTests
         Assert.Null(await storage.PaketAsync("Unbekannt", Versionsnummer.Parse("1.0.172.5")));
     }
 
+    [Fact, Trait("Vertrag", "VS5")]
+    public async Task Aktualisieren_meldet_eine_bekannte_App()
+    {
+        var storage = await ErzeugeAsync(("1.0.172.5", new byte[] { 1 }));
+
+        Assert.True(await storage.AktualisierenAsync(App));
+    }
+
+    [Fact, Trait("Annahme", "A35")]
+    public async Task Aktualisieren_meldet_eine_unbekannte_App()
+    {
+        var storage = await ErzeugeAsync(("1.0.172.5", new byte[] { 1 }));
+
+        Assert.False(await storage.AktualisierenAsync("Unbekannt"));
+    }
+
     private static Paketversion Paket(string version, byte[] inhalt)
         => new(Versionsnummer.Parse(version), inhalt.Length, Convert.ToHexStringLower(SHA256.HashData(inhalt)));
 }

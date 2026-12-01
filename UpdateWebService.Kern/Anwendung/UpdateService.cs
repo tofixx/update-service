@@ -4,7 +4,7 @@ using UpdateWebService.Kern.Domaene.Werte;
 
 namespace UpdateWebService.Kern.Anwendung;
 
-public sealed class UpdateService(IUpdateStorage storage) : IUpdateService
+public sealed class UpdateService(IUpdateStorage storage) : IUpdateService, IUpdateVerwaltung
 {
     public async Task<UpdateInfo?> PruefeAufUpdateAsync(string app, string installierteVersion, CancellationToken ct = default)
     {
@@ -18,6 +18,14 @@ public sealed class UpdateService(IUpdateStorage storage) : IUpdateService
 
     public Task<Stream?> PaketAsync(string app, string version, CancellationToken ct = default)
         => storage.PaketAsync(app, Lies(version, nameof(version)), ct);
+
+    public async Task<IReadOnlyList<UpdateInfo>?> AktualisierenAsync(string app, CancellationToken ct = default)
+    {
+        if (!await storage.AktualisierenAsync(app, ct))
+            return null;
+
+        return await VersionenAsync(app, ct);
+    }
 
     private static Versionsnummer Lies(string text, string parameter)
         => Versionsnummer.TryParse(text, out var versionsnummer)

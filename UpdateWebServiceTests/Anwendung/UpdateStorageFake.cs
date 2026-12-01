@@ -25,4 +25,7 @@ internal sealed class UpdateStorageFake : IUpdateStorage
         var inhalt = _apps.GetValueOrDefault(app)?.FirstOrDefault(p => p.Paket.Version == version).Inhalt;
         return Task.FromResult<Stream?>(inhalt is null ? null : new MemoryStream(inhalt));
     }
+
+    public Task<bool> AktualisierenAsync(string app, CancellationToken ct = default)
+        => Task.FromResult(_apps.ContainsKey(app));
 }

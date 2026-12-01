@@ -62,6 +62,18 @@ public sealed class FilesystemUpdateStorageTests : IDisposable
         Assert.Equal(["1.0.172.5"], await VersionenAsync(Storage()));
     }
 
+    [Fact, Trait("Vertrag", "VS5")]
+    public async Task Aktualisieren_liest_neue_Versionsordner_ein()
+    {
+        _verzeichnis.Erstelle("1.0.172.5", Datei, [1]);
+        var storage = await EingelesenerStorageAsync();
+        _verzeichnis.Erstelle("2.0.577.98", Datei, [1, 2, 3]);
+
+        await storage.AktualisierenAsync(App);
+
+        Assert.Equal(["1.0.172.5", "2.0.577.98"], await VersionenAsync(Storage()));
+    }
+
     [Fact, Trait("Annahme", "A21")]
     public async Task Liefert_ohne_Index_eine_leere_Liste()
     {

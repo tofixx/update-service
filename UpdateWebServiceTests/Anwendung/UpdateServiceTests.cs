@@ -88,4 +88,16 @@ public class UpdateServiceTests
     public async Task Wirft_bei_ungueltiger_Version()
         => await Assert.ThrowsAsync<ArgumentException>(
             () => ServiceMitBeispielversionen().PaketAsync(App, "abc"));
+
+    [Fact, Trait("Vertrag", "VS5")]
+    public async Task Aktualisieren_liefert_die_Versionen_sortiert()
+    {
+        var versionen = await ServiceMitBeispielversionen().AktualisierenAsync(App);
+
+        Assert.Equal(["1.0.172.5", "1.2.352.32", "2.0.577.96", "2.0.577.98"], versionen?.Select(v => v.Version));
+    }
+
+    [Fact, Trait("Annahme", "A35")]
+    public async Task Aktualisieren_liefert_null_fuer_unbekannte_App()
+        => Assert.Null(await ServiceOhneVersionen().AktualisierenAsync(App));
 }

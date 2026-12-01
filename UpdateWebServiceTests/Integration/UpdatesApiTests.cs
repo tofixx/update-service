@@ -71,4 +71,21 @@ public sealed class UpdatesApiTests(UpdateWebServiceFactory factory) : IClassFix
     [Fact, Trait("Vertrag", "VS3")]
     public async Task VS3_liefert_404_fuer_unbekannte_Version()
         => Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"{Basis}/versions/9.9/package")).StatusCode);
+
+    [Fact, Trait("Vertrag", "VS5")]
+    public async Task VS5_liest_neu_ein_und_liefert_die_Versionen()
+    {
+        var antwort = await _client.PostAsync($"{Basis}/refresh", null);
+
+        Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
+        Assert.Equal(["1.0.172.5", "2.0.577.96", "2.0.577.98"], (await JsonAsync(antwort)).EnumerateArray().Select(v => v.GetProperty("version").GetString()));
+    }
+
+    [Fact, Trait("Annahme", "A35")]
+    public async Task VS5_liefert_404_fuer_unbekannte_App()
+        => Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync("/api/apps/Unbekannt/refresh", null)).StatusCode);
+
+    [Fact, Trait("Vertrag", "VS5")]
+    public async Task VS5_ist_kein_GET()
+        => Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _client.GetAsync($"{Basis}/refresh")).StatusCode);
 }

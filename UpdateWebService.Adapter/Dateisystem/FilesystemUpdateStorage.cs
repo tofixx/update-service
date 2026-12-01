@@ -13,18 +13,17 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
     public async Task EinlesenAsync(CancellationToken ct = default)
     {
         foreach (var app in optionen.Apps)
-        {
-            var eintraege = new List<IndexEintrag>();
-            foreach (var ordner in Directory.EnumerateDirectories(app.Basispfad))
-            {
-                var datei = Path.Combine(ordner, app.Datei);
-                if (!Versionsnummer.TryParse(Path.GetFileName(ordner), out var version) || !File.Exists(datei)) continue;
-                eintraege.Add(new IndexEintrag(version.ToString(), new FileInfo(datei).Length, await HashAsync(datei, ct)));
-            }
+            await EinlesenAsync(app, ct);
+    }
 
-            await using var index = File.Create(Path.Combine(app.Basispfad, IndexDatei));
-            await JsonSerializer.SerializeAsync(index, eintraege, JsonOptionen, ct);
-        }
+    public async Task<bool> AktualisierenAsync(string app, CancellationToken ct = default)
+    {
+        var eintrag = Finde(app);
+        if (eintrag is null)
+            return false;
+
+        await EinlesenAsync(eintrag, ct);
+        return true;
     }
 
     public async Task<IReadOnlyList<Paketversion>> VersionenAsync(string app, CancellationToken ct = default)
@@ -46,6 +45,20 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
             ? new FileStream(pfad, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81920, useAsync: true)
             : null;
         return Task.FromResult(paket);
+    }
+
+    private static async Task EinlesenAsync(DateisystemApp app, CancellationToken ct)
+    {
+        var eintraege = new List<IndexEintrag>();
+        foreach (var ordner in Directory.EnumerateDirectories(app.Basispfad))
+        {
+            var datei = Path.Combine(ordner, app.Datei);
+            if (!Versionsnummer.TryParse(Path.GetFileName(ordner), out var version) || !File.Exists(datei)) continue;
+            eintraege.Add(new IndexEintrag(version.ToString(), new FileInfo(datei).Length, await HashAsync(datei, ct)));
+        }
+
+        await using var index = File.Create(Path.Combine(app.Basispfad, IndexDatei));
+        await JsonSerializer.SerializeAsync(index, eintraege, JsonOptionen, ct);
     }
 
     private DateisystemApp? Finde(string app)

@@ -5,7 +5,7 @@ namespace UpdateWebService.Controllers;
 
 [ApiController]
 [Route(UpdateRouten.Basis)]
-public sealed class UpdatesController(IUpdateService updateService) : ControllerBase
+public sealed class UpdatesController(IUpdateService updateService, IUpdateVerwaltung verwaltung) : ControllerBase
 {
     [HttpGet(UpdateRouten.Updates)]
     [ProducesResponseType<UpdateInfo>(StatusCodes.Status200OK)]
@@ -36,5 +36,17 @@ public sealed class UpdatesController(IUpdateService updateService) : Controller
             return NotFound();
 
         return File(paket, "application/octet-stream");
+    }
+
+    [HttpPost(UpdateRouten.Aktualisieren)]
+    [ProducesResponseType<IReadOnlyList<UpdateInfo>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Aktualisieren(string app, CancellationToken ct)
+    {
+        var versionen = await verwaltung.AktualisierenAsync(app, ct);
+        if (versionen is null)
+            return NotFound();
+
+        return Ok(versionen);
     }
 }

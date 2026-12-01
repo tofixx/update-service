@@ -7,4 +7,6 @@ public interface IUpdateStorage
     Task<IReadOnlyList<Paketversion>> VersionenAsync(string app, CancellationToken ct = default);
 
     Task<Stream?> PaketAsync(string app, Versionsnummer version, CancellationToken ct = default);
+
+    Task<bool> AktualisierenAsync(string app, CancellationToken ct = default);
 }

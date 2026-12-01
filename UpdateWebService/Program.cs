@@ -7,7 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddUpdateStorage(builder.Configuration)
-    .AddSingleton<IUpdateService, UpdateService>()
+    .AddSingleton<UpdateService>()
+    .AddSingleton<IUpdateService>(dienste => dienste.GetRequiredService<UpdateService>())
+    .AddSingleton<IUpdateVerwaltung>(dienste => dienste.GetRequiredService<UpdateService>())
     .AddFehlerbehandlung()
     .AddOpenApi()
     .AddControllers();
