@@ -10,5 +10,8 @@ internal sealed class Testverzeichnis : IDisposable
         File.WriteAllBytes(Path.Combine(verzeichnis.FullName, datei), inhalt);
     }
 
-    public void Dispose() => Directory.Delete(Pfad, recursive: true);
+    public void Dispose()
+    {
+        if (Directory.Exists(Pfad)) Directory.Delete(Pfad, recursive: true);
+    }
 }

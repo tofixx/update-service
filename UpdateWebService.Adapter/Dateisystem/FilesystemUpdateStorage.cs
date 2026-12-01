@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
 using System.Text.Json;
+using Updater.Vertrag;
 using UpdateWebService.Kern.Anwendung;
 using UpdateWebService.Kern.Domaene.Werte;
 
@@ -54,7 +54,7 @@ internal sealed class FilesystemUpdateStorage(DateisystemOptionen optionen) : IU
     private static async Task<string> HashAsync(string datei, CancellationToken ct)
     {
         await using var inhalt = File.OpenRead(datei);
-        return Convert.ToHexStringLower(await SHA256.HashDataAsync(inhalt, ct));
+        return await Pruefsumme.BerechneAsync(inhalt, ct);
     }
 
     private sealed record IndexEintrag(string Version, long Groesse, string Sha256);

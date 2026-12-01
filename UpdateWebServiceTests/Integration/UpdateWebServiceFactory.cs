@@ -19,6 +19,7 @@ public sealed class UpdateWebServiceFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Testing");
         builder.UseSetting("UpdateStorage:Provider", "Filesystem");
         builder.UseSetting("UpdateStorage:Dateisystem:BeimStartEinlesen", "true");
         builder.UseSetting("UpdateStorage:Dateisystem:Apps:0:Name", App);

@@ -4,28 +4,28 @@ using Updater.Vertrag;
 namespace UpdateWebService.Controllers;
 
 [ApiController]
-[Route("api/apps/{app}")]
+[Route(UpdateRouten.Basis)]
 public sealed class UpdatesController(IUpdateService updateService) : ControllerBase
 {
-    [HttpGet("updates")]
+    [HttpGet(UpdateRouten.Updates)]
     [ProducesResponseType<UpdateInfo>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Updates(string app, [FromQuery] string currentVersion, CancellationToken ct)
+    public async Task<IActionResult> Updates(string app, [FromQuery(Name = UpdateRouten.InstallierteVersion)] string installierteVersion, CancellationToken ct)
     {
-        var update = await updateService.PruefeAufUpdateAsync(app, currentVersion, ct);
+        var update = await updateService.PruefeAufUpdateAsync(app, installierteVersion, ct);
         if (update is null)
             return NoContent();
 
         return Ok(update);
     }
 
-    [HttpGet("versions")]
+    [HttpGet(UpdateRouten.Versionen)]
     [ProducesResponseType<IReadOnlyList<UpdateInfo>>(StatusCodes.Status200OK)]
     public Task<IReadOnlyList<UpdateInfo>> Versionen(string app, CancellationToken ct)
         => updateService.VersionenAsync(app, ct);
 
-    [HttpGet("versions/{version}/package")]
+    [HttpGet(UpdateRouten.Paket)]
     [ProducesResponseType<FileStreamResult>(StatusCodes.Status200OK, "application/octet-stream")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -23,6 +23,7 @@
     <ProjectReference Include="..\UpdateWebService.Kern\UpdateWebService.Kern.csproj" />
     <ProjectReference Include="..\UpdateWebService.Adapter\UpdateWebService.Adapter.csproj" />
     <ProjectReference Include="..\UpdateWebService\UpdateWebService.csproj" />
+    <ProjectReference Include="..\Updater.Client\Updater.Client.csproj" />
   </ItemGroup>
 
 </Project>
