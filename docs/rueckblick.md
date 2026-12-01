@@ -43,6 +43,17 @@ Ehrliche Einordnung nach dem Durchstich: Struktur und Tests waren mir wichtig, d
 - Wie wichtig ist die Verwaltung, also das Hochladen neuer Versionen (VS4)?
 - Soll sich der Bootloader selbst aktualisieren? Braucht es eine Signatur statt nur einer Prüfsumme?
 
+## Vorschlag: Bootloader aktualisiert sich selbst
+
+Der Bootloader liegt schon als eigene App `Bootloader` auf dem Server (VC5). Damit kann er sich mit denselben Bausteinen selbst aktualisieren, ohne neue Route:
+
+1. Eigene Version lesen (Assembly- bzw. Dateiversion der laufenden EXE) und per VS1 für die App `Bootloader` fragen.
+2. Neuere Version per VS3 laden und die SHA-256 prüfen, wie bei der App.
+3. Die laufende EXE lässt sich unter Windows nicht überschreiben, aber umbenennen: `Bootloader.exe` → `Bootloader.old.exe`, die neue Datei als `Bootloader.exe` ablegen.
+4. Den neuen Bootloader starten und sich beenden; der neue löscht beim Start `Bootloader.old.exe` und macht mit der App weiter.
+
+Voraussetzung: je Veröffentlichung eine neue Versionsnummer (I3). Offene Fragen: Was passiert, wenn der neue Bootloader nicht startet (zurück auf `.old`)? Selbst-Update vor oder nach dem App-Update? Und spätestens hier braucht es eine Signatur der Pakete, sonst tauscht ein manipulierter Server den Updater selbst aus.
+
 ## Mit mehr Zeit
 
 - Projekte zusammenlegen, Index streichen, solange keine Last bekannt ist; die beiden toten Stellen oben entfernen.
