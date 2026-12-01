@@ -134,6 +134,13 @@ Der Bootloader installiert neben sich selbst:
 
 - **Security-Review fehlt grundsätzlich.** Bekannte Ansatzpunkte: VS5 ohne Authentifizierung (A34); Bootloader spricht HTTP, Prüfsumme kommt über denselben Kanal wie das Paket (keine Signatur, schützt nur vor kaputten Downloads, nicht vor Manipulation); keine Begrenzung von Anfragen; Bootloader startet die geladene Datei ohne weitere Prüfung.
 
+## Bekannte Issues
+
+| ID | zu | Befund | Status |
+|---|---|---|---|
+| I1 | VC3, A30 | App läuft und ein Update steht an: Bootloader stürzt mit `UnauthorizedAccessException` ab (Windows sperrt die laufende EXE, gefangen wird nur `IOException`). Kein Schaden: Download wird verworfen, alte EXE und `version.txt` bleiben, nach Schließen der App klappt das Update. A30 („Abbruch mit Hinweis“) ist damit nicht erfüllt | offen |
+| I2 | VC4 | App läuft und ist aktuell: Bootloader startet sie ein zweites Mal, ohne zu prüfen, ob sie schon läuft | offen |
+
 ## Historie
 
 | Datum | Was | Warum |
