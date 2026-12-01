@@ -14,18 +14,18 @@ internal static class Program
         using var http = new HttpClient { BaseAddress = new Uri(einstellungen.Server), Timeout = TimeSpan.FromSeconds(5) };
         IUpdateService updateService = new UpdateServiceClient(http);
 
-        var installation = await PruefeInstallationAsync(einstellungen);                          // VC1
-        var antwort = await FrageServerAsync(updateService, einstellungen, installation);         // VC2
-        var schritt = Updateentscheidung.Entscheide(antwort, installation.AppVorhanden, installation.AppLaeuft);
+        var lokal = await PruefeInstallationAsync(einstellungen);                          // VC1
+        var antwort = await FrageServerAsync(updateService, einstellungen, lokal);         // VC2
+        var schritt = Updateentscheidung.Entscheide(antwort, lokal.Zustand);
         if (schritt is Schritt.LadenUndStarten laden)
-            schritt = await LadeAsync(updateService, einstellungen, installation, laden.Info);   // VC3
+            schritt = await LadeAsync(updateService, einstellungen, lokal, laden.Info);   // VC3
 
-        return Abschliessen(schritt, einstellungen, installation);                                // VC4
+        return Abschliessen(schritt, einstellungen, lokal);                                // VC4
     }
 
-    private sealed record Installation(string AppDatei, string Versionsdatei, string Version, bool AppVorhanden, bool AppLaeuft);
+    private sealed record LokalerStand(string AppDatei, string Versionsdatei, string Version, Installation Zustand);
 
-    private static async Task<Installation> PruefeInstallationAsync(Einstellungen einstellungen)
+    private static async Task<LokalerStand> PruefeInstallationAsync(Einstellungen einstellungen)
     {
         var appDatei = Path.Combine(einstellungen.Installationsordner, einstellungen.Datei);
         var versionsdatei = Path.Combine(einstellungen.Installationsordner, Versionsdateiname);
@@ -35,22 +35,23 @@ internal static class Program
             await File.WriteAllTextAsync(versionsdatei, Updateentscheidung.OhneInstallation);
 
         var appVorhanden = File.Exists(appDatei);
-        var version = Updateentscheidung.ZuPruefendeVersion(await File.ReadAllTextAsync(versionsdatei), appVorhanden);
+        var zustand = Updateentscheidung.Zustand(appVorhanden, appVorhanden && Dateisperre.IstGesperrt(appDatei));
+        var version = Updateentscheidung.ZuPruefendeVersion(await File.ReadAllTextAsync(versionsdatei), zustand);
         Console.WriteLine($"{einstellungen.App}: installiert {(appVorhanden ? version : "nichts")}, frage {einstellungen.Server}");
 
-        return new Installation(appDatei, versionsdatei, version, appVorhanden, appVorhanden && Dateisperre.IstGesperrt(appDatei));
+        return new LokalerStand(appDatei, versionsdatei, version, zustand);
     }
 
-    private static async Task<Serverantwort> FrageServerAsync(IUpdateService updateService, Einstellungen einstellungen, Installation installation)
+    private static async Task<Serverantwort> FrageServerAsync(IUpdateService updateService, Einstellungen einstellungen, LokalerStand lokal)
     {
         try
         {
-            var update = await updateService.PruefeAufUpdateAsync(einstellungen.App, installation.Version);
+            var update = await updateService.PruefeAufUpdateAsync(einstellungen.App, lokal.Version);
             return update is null ? new Serverantwort.Aktuell() : new Serverantwort.Update(update);
         }
         catch (ArgumentException)
         {
-            return new Serverantwort.VersionUngueltig(installation.Version);
+            return new Serverantwort.VersionUngueltig(lokal.Version);
         }
         catch (Exception fehler) when (fehler is HttpRequestException or TaskCanceledException)
         {
@@ -58,16 +59,16 @@ internal static class Program
         }
     }
 
-    private static async Task<Schritt> LadeAsync(IUpdateService updateService, Einstellungen einstellungen, Installation installation, UpdateInfo update)
+    private static async Task<Schritt> LadeAsync(IUpdateService updateService, Einstellungen einstellungen, LokalerStand lokal, UpdateInfo update)
     {
         Console.WriteLine($"Lade {update.Version} ({update.Groesse} Bytes) ...");
-        var download = installation.AppDatei + ".download";
+        var download = lokal.AppDatei + ".download";
         try
         {
             await using (var paket = await updateService.PaketAsync(einstellungen.App, update.Version))
             {
                 if (paket is null)
-                    return NichtErreichbar($"Paket {update.Version} nicht gefunden.", installation);
+                    return NichtErreichbar($"Paket {update.Version} nicht gefunden.", lokal);
 
                 await using var datei = File.Create(download);
                 await paket.CopyToAsync(datei);
@@ -80,15 +81,15 @@ internal static class Program
             var passt = pruefsumme == update.Sha256;
             if (passt)
             {
-                File.Move(download, installation.AppDatei, overwrite: true);
-                await File.WriteAllTextAsync(installation.Versionsdatei, update.Version);
+                File.Move(download, lokal.AppDatei, overwrite: true);
+                await File.WriteAllTextAsync(lokal.Versionsdatei, update.Version);
             }
 
-            return Updateentscheidung.NachDownload(passt, installation.AppVorhanden, update.Version);
+            return Updateentscheidung.NachDownload(passt, lokal.Zustand, update.Version);
         }
         catch (Exception fehler) when (fehler is HttpRequestException or TaskCanceledException)
         {
-            return NichtErreichbar(fehler.Message, installation);
+            return NichtErreichbar(fehler.Message, lokal);
         }
         catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
         {
@@ -100,13 +101,13 @@ internal static class Program
         }
     }
 
-    private static int Abschliessen(Schritt schritt, Einstellungen einstellungen, Installation installation)
+    private static int Abschliessen(Schritt schritt, Einstellungen einstellungen, LokalerStand lokal)
     {
         switch (schritt)
         {
             case Schritt.Starten starten:
                 Console.WriteLine(starten.Hinweis);
-                Process.Start(new ProcessStartInfo(installation.AppDatei) { UseShellExecute = true, WorkingDirectory = einstellungen.Installationsordner });
+                Process.Start(new ProcessStartInfo(lokal.AppDatei) { UseShellExecute = true, WorkingDirectory = einstellungen.Installationsordner });
                 WarteAufTaste();
                 return 0;
             case Schritt.Beenden beenden:
@@ -122,8 +123,8 @@ internal static class Program
         }
     }
 
-    private static Schritt NichtErreichbar(string grund, Installation installation)
-        => Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(grund), installation.AppVorhanden, installation.AppLaeuft);
+    private static Schritt NichtErreichbar(string grund, LokalerStand lokal)
+        => Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(grund), lokal.Zustand);
 
     private static void WarteAufTaste()
     {

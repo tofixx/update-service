@@ -85,6 +85,31 @@ Der Bootloader installiert neben sich selbst:
     └── SampleApplication.exe
 ```
 
+## Ablauf Bootloader
+
+```mermaid
+flowchart LR
+    S([Start]) --> VC1["VC1: Installation prüfen<br/>version.txt, App fehlt / vorhanden / läuft"]
+    VC1 --> VC2["VC2: Server fragen (VS1)"]
+    VC2 --> E{Entscheidung}
+    E -- laden --> VC3["VC3: Paket laden (VS3)<br/>SHA-256 prüfen, Datei tauschen"]
+    E -- starten --> VC4["VC4: App starten, beenden"]
+    E -- Hinweis / Abbruch --> M([Meldung, Ende])
+    VC3 -- Prüfsumme passt --> VC4
+    VC3 -- Prüfsumme falsch --> P{installiert?}
+    P -- ja --> VC4
+    P -- nein --> M
+```
+
+Entscheidung (`Updateentscheidung.Entscheide`, im Code als Tabelle gleicher Form):
+
+| Serverantwort ↓ / Installation → | fehlt | vorhanden | läuft |
+|---|---|---|---|
+| **Update** | laden, starten | laden, starten | Hinweis „bitte schließen“ (I1) |
+| **aktuell** | Abbruch | starten | Hinweis „läuft bereits“ (I2) |
+| **nicht erreichbar** | Abbruch | starten (A6) | Hinweis „läuft bereits“ (I2) |
+| **Version ungültig** | Abbruch (A28) | Abbruch (A28) | Abbruch (A28) |
+
 ## Ausprobieren
 
 1. Pfade in `UpdateWebService/appsettings.Development.json` anpassen.
@@ -191,3 +216,4 @@ Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopi
 | 2026-12-01 | I5 behoben: laufende App wird über die Dateisperre erkannt (`Dateisperre.IstGesperrt`), Prozesssuche über `MainModule` entfällt | Funktioniert ohne Sonderrechte und prüft genau das, was fürs Update zählt: ob sich die Datei ersetzen lässt |
 | 2026-12-01 | Vertrag um Quelle (PDF, Mail, Tobias) und Stand ergänzt, Pflichtvorgaben aus dem PDF vollständig aufgenommen (VA1, VS0) | Abdeckung der Aufgabe auf einen Blick |
 | 2026-12-01 | I4 behoben: zwei Sperren (`SemaphoreSlim`) im Dateisystem-Adapter, eine für die Aktualisierung (zweite → `AktualisierungLaeuftFehler` → 409), eine für Lesen und Tausch des Index; Hashen vorab ohne Sperre, Freigabe immer im `finally` | Kein Dateikonflikt zwischen Refresh und Anfragen; Lesende warten nie auf das Hashen. Test ohne Lese-Sperre nachweislich rot |
+| 2026-12-01 | `Updateentscheidung.Entscheide` als Entscheidungstabelle: `switch` über (Serverantwort, Installation), Zustand `Installation { Fehlt, Vorhanden, Laeuft }` statt zwei `bool`, Texte ausgelagert; dieselbe Tabelle und ein Ablaufdiagramm in der README | Jede Zeile ein Fall, Reihenfolge trägt keine versteckte Bedeutung mehr, der unmögliche Zustand „läuft, aber nicht vorhanden“ ist nicht mehr darstellbar |
