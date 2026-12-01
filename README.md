@@ -87,17 +87,38 @@ Der Bootloader installiert neben sich selbst:
 4. Bootloader herunterladen, z. B. `Invoke-WebRequest http://localhost:5150/api/apps/Bootloader/versions/1.0.0/package -OutFile Bootloader.exe` (im Browser heißt die Datei `package`, dann umbenennen), und starten: legt `SampleApplication\version.txt` mit `0.0` an, lädt 2.0.577.98, prüft die SHA-256, startet die App.
 5. `version.txt` ändern (`1.0.172.5`, `abc`) oder den Service stoppen und den Bootloader erneut starten.
 
+## Ende-zu-Ende-Test Bootloader
+
+Stand 2026-12-01, gegen den laufenden UpdateWebService mit einer Probe-App (Kopien von `whoami.exe`, `ping.exe` für „läuft“, `hostname.exe` für falsche Prüfsumme) statt der WPF-App. Die echte SampleApplication testet Tobias von Hand.
+
+| Nr | Fall | Erwartet | Ergebnis |
+|---|---|---|---|
+| 01 | Erstinstallation | lädt neueste, `version.txt` = neueste, startet, Exit 0 | ✅ |
+| 02 | erneut, aktuell | „aktuell“, startet, Exit 0 | ✅ |
+| 03 | `version.txt` = ältere Version | lädt neueste, startet | ✅ |
+| 04 | `version.txt` = `abc` | Server lehnt ab (400), Abbruch, Exit 1 (A28) | ✅ |
+| 05 | `version.txt` = `02.0` | nicht kanonisch, Abbruch, Exit 1 (A2) | ✅ |
+| 06 | App-Datei gelöscht | lädt neu (A27) | ✅ |
+| 07 | App läuft, Update steht an | Hinweis, lädt nicht, `version.txt` unverändert, Exit 0 (I1) | ✅ |
+| 08 | App läuft, aktuell | Hinweis „läuft bereits“, kein zweiter Prozess (I2) | ✅ |
+| 09 | Prüfsumme falsch, App installiert | Download verworfen, installierte startet (A29) | ✅ |
+| 10 | Prüfsumme falsch, nichts installiert | Abbruch, Exit 1 (A29) | ✅ |
+| 11 | Server aus, App installiert | installierte startet (A6) | ✅ |
+| 12 | Server aus, nichts installiert | Abbruch mit Grund, Exit 1 (A6) | ✅ |
+| 13 | Start im eigenen Konsolenfenster, Debug-Build | Fenster bleibt nach dem Start offen bis Tastendruck (A37) | ✅ |
+| 14 | Start im eigenen Konsolenfenster, Release-Build | Bootloader beendet sich nach dem Start (VC4) | ✅ |
+
 ## Annahmen zur Besprechung
 
 ✅ entschieden · ❓ offen
 
 | ID | zu | Annahme | |
 |---|---|---|---|
-| A1 | VC1, VS1 | Versionen werden je Teil als Zahl verglichen (`1.10` > `1.9`) | ✅ |
-| A2 | VC1, VS1 | `0` erlaubt, keine führenden Nullen | ✅ |
-| A3 | VC1, VS1 | 2 bis 4 Teile | ❓ |
-| A4 | VC1, VS1 | fehlende Teile zählen als 0 (`1.0` = `1.0.0`) | ❓ |
-| A5 | VC1, VS1 | jeder Teil passt in einen `int` | ❓ |
+| A1 | VC1, VS1 | Versionen sind `System.Version`: je Teil als Zahl verglichen (`1.10` > `1.9`) | ✅ |
+| A2 | VC1, VS1, VD3 | nur kanonische Schreibweise: `0` erlaubt, keine führenden Nullen, keine Leerzeichen (`02.0`, ` 2.0` → 400); gilt für Aufrufe und Versionsordner (A17) | ✅ |
+| A3 | VC1, VS1 | 2 bis 4 Teile (`System.Version`) | ✅ |
+| A4 | VC1, VS1 | mehr Teile gelten als neuer: `1.0` < `1.0.0` (`System.Version`) | ✅ |
+| A5 | VC1, VS1 | jeder Teil passt in einen `int` (`System.Version`) | ✅ |
 | A6 | VC1 | Server nicht erreichbar → letzte lokale Version starten | ❓ |
 | A7 | VS4 | Verwaltung gehört nicht zum Durchstich | ✅ |
 | A8 | VD2 | `UpdateStorage:Provider` ist `Filesystem` oder `Database` (genau so geschrieben); unbekannt oder leer → Start schlägt fehl | ❓ |
@@ -109,7 +130,7 @@ Der Bootloader installiert neben sich selbst:
 | A14 | VS4 | Version existiert schon → Fehler (409), nie überschreiben | ✅ |
 | A15 | VS2 | unbekannte App → leere Liste statt 404 | ✅ |
 | A16 | VD3 | `FilesystemUpdateStorage` speichert je App einen JSON-Index (Versionen, Größen, SHA-256) unter `<Basispfad>/versionen.json`; beim Start per Schalter neu eingelesen | ✅ |
-| A17 | VD3 | Versionsordner mit ungültigem Namen (`neu`, `01.2`) wird übersprungen | ❓ |
+| A17 | VD3 | Versionsordner mit ungültigem oder nicht kanonischem Namen (`neu`, `01.2`) wird übersprungen (A2) | ✅ |
 | A18 | VD3 | Apps in `appsettings.json` als Liste `{Name, Basispfad, Datei}`, Paket liegt unter `<Basispfad>/<Version>/<Datei>`; Ordner ohne Datei wird übersprungen | ✅ |
 | A19 | VS1–VS3 | App-Name wird in der Liste nachgeschlagen, nie in einen Pfad eingesetzt (Schutz vor `../`) | ✅ |
 | A20 | VS1–VS3 | App-Name ohne Unterscheidung von Groß- und Kleinschreibung | ❓ |
@@ -122,13 +143,14 @@ Der Bootloader installiert neben sich selbst:
 | A27 | VC1 | App-Datei fehlt → fragt mit `0.0` wie bei der Erstinstallation | ❓ |
 | A28 | VC1 | Server lehnt die Version aus `version.txt` ab (400) → Abbruch mit Hinweis | ❓ |
 | A29 | VC3 | Prüfsumme falsch → Download verwerfen, installierte Version starten, sonst Abbruch | ❓ |
-| A30 | VC3 | App-Datei gesperrt (App läuft noch) → Abbruch mit Hinweis | ❓ |
+| A30 | VC3, VC4 | App läuft schon → Bootloader lädt und startet nichts, sondern zeigt einen Hinweis (Update bitte nach dem Schließen); erkannt am Prozess mit demselben Dateipfad. Datei trotzdem gesperrt → Abbruch mit Hinweis | ❓ |
 | A31 | VC2 | Server antwortet nicht binnen 5 s → gilt als nicht erreichbar | ❓ |
 | A32 | VC5 | Bootloader als framework-abhängige Einzeldatei (braucht .NET 10 auf dem Client) | ❓ |
 | A33 | VS3 | Download ohne Dateinamen (kein `Content-Disposition`); der Bootloader speichert selbst unter `<Datei>` | ❓ |
 | A34 | VS5 | Refresh ohne Authentifizierung (nur für die Probe) | ❓ |
 | A35 | VS5 | Refresh für eine nicht konfigurierte App → 404 (anders als VS2, das eine leere Liste liefert) | ❓ |
 | A36 | VS3 | Download prüft den Index nicht: jede vorhandene Datei unter `<Basispfad>\<Versionsnummer>\<Datei>` ist über die genaue Versionsnummer abrufbar, auch wenn sie noch nicht eingelesen ist; als Update angeboten (VS1/VS2) wird sie erst nach Refresh oder Neustart | ❓ |
+| A37 | VC4 | Nur in der Entwicklung (Debug-Build) bleibt der Bootloader am Ende offen bis zum Tastendruck (nach Start, Hinweis oder Abbruch), damit die Ausgabe lesbar bleibt; ohne Konsole (Eingabe umgeleitet) nie. Der veröffentlichte Release-Build beendet sich immer sofort wie in VC4, Hinweise und Abbruchgründe sind dann nur kurz sichtbar (Tobias) | ✅ |
 
 ## Offen
 
@@ -138,8 +160,11 @@ Der Bootloader installiert neben sich selbst:
 
 | ID | zu | Befund | Status |
 |---|---|---|---|
-| I1 | VC3, A30 | App läuft und ein Update steht an: Bootloader stürzt mit `UnauthorizedAccessException` ab (Windows sperrt die laufende EXE, gefangen wird nur `IOException`). Kein Schaden: Download wird verworfen, alte EXE und `version.txt` bleiben, nach Schließen der App klappt das Update. A30 („Abbruch mit Hinweis“) ist damit nicht erfüllt | offen |
-| I2 | VC4 | App läuft und ist aktuell: Bootloader startet sie ein zweites Mal, ohne zu prüfen, ob sie schon läuft | offen |
+| I1 | VC3, A30 | App läuft und ein Update steht an: Bootloader stürzt mit `UnauthorizedAccessException` ab (Windows sperrt die laufende EXE, gefangen wird nur `IOException`). Kein Schaden: Download wird verworfen, alte EXE und `version.txt` bleiben, nach Schließen der App klappt das Update. A30 („Abbruch mit Hinweis“) ist damit nicht erfüllt | ✅ behoben (Test 07): Bootloader erkennt die laufende App und zeigt einen Hinweis; gesperrte Datei wird zusätzlich abgefangen |
+| I2 | VC4 | App läuft und ist aktuell: Bootloader startet sie ein zweites Mal, ohne zu prüfen, ob sie schon läuft | ✅ behoben (Test 08): kein zweiter Start, Hinweis „läuft bereits“ |
+| I3 | VC5, A16 | Bootloader wurde mehrfach unter derselben Version `1.0.0` neu veröffentlicht. Der Index kennt dann den alten Hash, bis Refresh oder Neustart; ein Client mit Prüfung würde den Download ablehnen | offen: je Veröffentlichung Version erhöhen (`<Version>` im csproj und Ordnername) |
+| I4 | VS5, A16 | Refresh schreibt `versionen.json` mit `File.Create`, während parallele Anfragen sie lesen können; dann scheitert eine der beiden mit einem Dateizugriffsfehler (500) | offen: in temporäre Datei schreiben und austauschen, oder Index im Speicher halten |
+| I5 | VC4, A30 | Laufende App wird über `Process.MainModule` erkannt; bei Prozessen eines anderen Benutzers oder mit Adminrechten schlägt der Zugriff fehl und die App gilt als nicht laufend. Dann greift beim Update nur das Sicherheitsnetz (Abbruch mit Hinweis), bei aktueller App startet eine zweite Instanz | offen, für die Probe hingenommen |
 
 ## Historie
 
@@ -149,3 +174,6 @@ Der Bootloader installiert neben sich selbst:
 | 2026-12-01 | `UpdateRouten` im Vertrag, typisierter Client `Updater.Client`; Bootloader nutzt ihn statt eigener URLs und Statuscodes | Routen und Statuscodes nur an einer Stelle; Client-Tests laufen gegen die echte API und fangen Brüche zwischen Server und Bootloader |
 | 2026-12-01 | Fehler: Integrationstests zufällig rot. Die Test-Factory lud `appsettings.Development.json` mit, jeder Testhost las den echten Bootloader-Ordner ein, parallele Testklassen schrieben gleichzeitig dieselbe `versionen.json` (und in den echten Ordner). Lösung: Umgebung `Testing` in der Factory, `Testverzeichnis` räumt robust auf | Tests dürfen nur ihre eigenen Temp-Ordner kennen |
 | 2026-12-01 | VS5 vorgezogen: `POST /api/apps/{app}/refresh` über neues Interface `IUpdateVerwaltung` im Vertrag, Port `IUpdateStorage.AktualisierenAsync` | Neue Versionen ins Verzeichnis legen und ohne Neustart ausliefern; Verwaltung bleibt vom Bootloader-Vertrag `IUpdateService` getrennt |
+| 2026-12-01 | Feedback: eigener Typ `Versionsnummer` durch `System.Version` ersetzt; A1–A5 folgen damit `System.Version`, Versionsordner müssen kanonisch heißen | `System.Version` ist schon vergleichbar, eigener Typ und 25 Tests dafür entfallen; die Grundannahmen bleiben als schmale Tests an Auswahlregel und Service |
+| 2026-12-01 | Nur kanonische Versionen: `System.Version` liest `02.0` als `2.0`, wir lassen nur die Schreibweise zu, die `ToString()` wieder erzeugt (`text == version.ToString()`), für Aufrufe (sonst 400) und Versionsordner (sonst übersprungen) | Entscheidung „keine führenden Nullen“ (A2) bleibt gültig; eine Version hat genau eine Schreibweise, sonst passen Index (`2.0`) und Ordnername (`02.0`) nicht zusammen und der Download findet die Datei nicht |
+| 2026-12-01 | Feedback: I1 und I2 behoben; Bootloader prüft vorher, ob die App läuft (`Schritt.Beenden`) | Kein Absturz, kein zweiter Start |

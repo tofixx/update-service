@@ -18,7 +18,8 @@ Console.WriteLine($"{einstellungen.App}: installiert {(appVorhanden ? version : 
 using var http = new HttpClient { BaseAddress = new Uri(einstellungen.Server), Timeout = TimeSpan.FromSeconds(5) };
 IUpdateService updateService = new UpdateServiceClient(http);
 
-var schritt = Updateentscheidung.Entscheide(await FrageServerAsync(), appVorhanden);
+var appLaeuft = appVorhanden && LaeuftBereits(appDatei);
+var schritt = Updateentscheidung.Entscheide(await FrageServerAsync(), appVorhanden, appLaeuft);
 if (schritt is Schritt.LadenUndStarten laden)
     schritt = await LadeAsync(laden.Info);
 
@@ -27,17 +28,47 @@ switch (schritt)
     case Schritt.Starten starten:
         Console.WriteLine(starten.Hinweis);
         Process.Start(new ProcessStartInfo(appDatei) { UseShellExecute = true, WorkingDirectory = einstellungen.Installationsordner });
+        WarteAufTaste();
+        return 0;
+    case Schritt.Beenden beenden:
+        Console.WriteLine(beenden.Hinweis);
+        WarteAufTaste();
         return 0;
     case Schritt.Abbrechen abbrechen:
         Console.Error.WriteLine(abbrechen.Grund);
-        if (!Console.IsInputRedirected)
-        {
-            Console.WriteLine("Taste drücken zum Beenden.");
-            Console.ReadKey(intercept: true);
-        }
+        WarteAufTaste();
         return 1;
     default:
         throw new UnreachableException();
+}
+
+static bool LaeuftBereits(string pfad)
+{
+    foreach (var prozess in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(pfad)))
+    {
+        using (prozess)
+        {
+            try
+            {
+                if (string.Equals(prozess.MainModule?.FileName, pfad, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            catch (Exception fehler) when (fehler is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+            }
+        }
+    }
+
+    return false;
+}
+
+static void WarteAufTaste()
+{
+#if DEBUG
+    if (Console.IsInputRedirected) return;
+    Console.WriteLine("Taste drücken zum Beenden.");
+    Console.ReadKey(intercept: true);
+#endif
 }
 
 async Task<Serverantwort> FrageServerAsync()
@@ -66,7 +97,7 @@ async Task<Schritt> LadeAsync(UpdateInfo update)
         await using (var paket = await updateService.PaketAsync(einstellungen.App, update.Version))
         {
             if (paket is null)
-                return Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar($"Paket {update.Version} nicht gefunden."), appVorhanden);
+                return Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar($"Paket {update.Version} nicht gefunden."), appVorhanden, appLaeuft);
 
             await using var datei = File.Create(download);
             await paket.CopyToAsync(datei);
@@ -87,9 +118,9 @@ async Task<Schritt> LadeAsync(UpdateInfo update)
     }
     catch (Exception fehler) when (fehler is HttpRequestException or TaskCanceledException)
     {
-        return Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(fehler.Message), appVorhanden);
+        return Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(fehler.Message), appVorhanden, appLaeuft);
     }
-    catch (IOException fehler)
+    catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
     {
         return new Schritt.Abbrechen($"Konnte {einstellungen.Datei} nicht ersetzen (läuft die App noch?): {fehler.Message}");
     }
