@@ -17,7 +17,7 @@ Quelle: 📄 Aufgabe (PDF) · ✉️ Mail von Alex · 👤 Tobias (eigener Entwu
 | VC4 | startet die App und beendet sich | 📄 | ✅ |
 | VC5 | Bootloader ist selbst über den UpdateService herunterladbar (als App `Bootloader`) | 👤 | ✅ |
 | VC6 | Bootloader aktualisiert sich selbst 😉 (Vorschlag, siehe [Rückblick](docs/rueckblick.md#vorschlag-bootloader-aktualisiert-sich-selbst)) | 👤 | ⏸ |
-| VC7 | Start mit Parametern: bestimmte Version (`--version 1.2.352.32`) und Schalter für das automatische Update (`--auto-update false`) (Vorschlag, siehe [Rückblick](docs/rueckblick.md#vorschlag-start-mit-version-und-schalter-für-auto-update)) | 👤 | ⏸ |
+| VC7 | Start mit Parametern: bestimmte Version (`--version 1.2.352.32`) und Schalter für das automatische Update (`--auto-update false`); einfachere Alternative zu Index, Sperren und Refresh auf dem Server (Vorschlag, siehe [Rückblick](docs/rueckblick.md#vorschlag-start-mit-version-und-schalter-für-auto-update)) | 👤 | ⏸ |
 | VS0 | Webservice UpdateService für Verwaltung und Bereitstellung neuer Versionen über die Schnittstelle `IUpdateService`; Technik frei (hier ASP.NET Core Web API) | 📄 | ◐ Bereitstellung ✅, Verwaltung nur Neueinlesen (VS5) |
 | VS1 | `GET /api/apps/{app}/updates?currentVersion=` → 200 `{version, groesse, sha256}` oder 204 | 👤 | ✅ |
 | VS2 | `GET /api/apps/{app}/versions` | 👤 | ✅ |

@@ -22,6 +22,7 @@ Bewusst geblieben: `IUpdateVerwaltung` (eine Methode, nur der Controller nutzt s
 - **8 Projekte für rund 600 Zeilen Code** (Vertrag, Client, Kern, Adapter, Webservice, Bootloader, 2 × Tests). Für die Probe hätten Server, Bootloader und Tests gereicht, mit Ordnern statt Projekten; die Architekturtests sichern die Regeln auch dann.
 - **Mehr Tests als Code:** rund 900 Testzeilen für 600 Zeilen Code. Dieselben Fälle wurden teils auf drei Ebenen geprüft (Service, API, Client); neun doppelte sind gestrichen. Was übrig ist, belegt je eine Vorgabe, Annahme oder ein Issue.
 - **JSON-Index mit zwei Sperren, `.tmp`-Tausch, Hintergrunddienst und Refresh-Route für vier Dateien à 500 KB.** Bei jeder Anfrage direkt zu hashen wäre schnell genug gewesen und hätte I4 gar nicht erst entstehen lassen.
+- **Alternative zur Infrastruktur: Steuerung am Client (VC7).** Vieles vom Server-Aufwand diente dem Ausprobieren und Steuern: `version.txt` von Hand ändern, Refresh ohne Neustart, Index, Sperren. Einfacher wäre es gewesen, den Bootloader mit `--version` (gezielt eine Version, auch zurück) und `--auto-update false` (ohne Serverabfrage) zu starten und den Server zustandslos je Anfrage hashen zu lassen. Das ist weniger Code, kein geteilter Zustand, keine Sperren, und es lässt sich ohne Server-Eingriff testen.
 - **Zehn Architekturregeln** für diese Größe sind viel; sie kosten aber wenig und zeigen die Absicht.
 
 ## Was ich für angemessen halte
