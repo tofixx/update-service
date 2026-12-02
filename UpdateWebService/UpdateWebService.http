@@ -1,40 +1,18 @@
 @UpdateWebService_HostAddress = http://localhost:5150
 @App = SampleApplication
 
-### VS1: Update für installierte Version (200 mit UpdateInfo oder 204)
+### Is there a newer version? (200 with version or 204)
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=1.0.172.5
 Accept: application/json
 
-### VS1: schon aktuell → 204
+### already current → 204
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=2.0.577.98
 
-### VS1: ungültige Version → 400 (A13)
+### invalid version → 400
 GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/updates?currentVersion=abc
 
-### VS2: alle Versionen
-GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions
-Accept: application/json
+### download app file
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/2.0.577.98/file
 
-### VS3: Paket herunterladen
-GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/2.0.577.98/package
-
-### VS3: unbekannte Version → 404
-GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/9.9/package
-
-### VS5: Ordner der App neu einlesen, versionen.json neu schreiben (200 mit Versionen)
-POST {{UpdateWebService_HostAddress}}/api/apps/{{App}}/refresh
-Accept: application/json
-
-### VS5: unbekannte App → 404 (A35)
-POST {{UpdateWebService_HostAddress}}/api/apps/Unbekannt/refresh
-
-### VS5: Bootloader-Ordner neu einlesen
-POST {{UpdateWebService_HostAddress}}/api/apps/Bootloader/refresh
-Accept: application/json
-
-### VC5: neueste Bootloader-Version
-GET {{UpdateWebService_HostAddress}}/api/apps/Bootloader/updates?currentVersion=0.0
-Accept: application/json
-
-### VC5: Bootloader herunterladen
-GET {{UpdateWebService_HostAddress}}/api/apps/Bootloader/versions/1.0.0/package
+### unknown version → 404
+GET {{UpdateWebService_HostAddress}}/api/apps/{{App}}/versions/9.9/file

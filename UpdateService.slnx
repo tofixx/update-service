@@ -1,10 +1,5 @@
 <Solution>
   <Project Path="Bootloader/Bootloader.csproj" />
-  <Project Path="BootloaderTests/BootloaderTests.csproj" />
-  <Project Path="Updater.Client/Updater.Client.csproj" />
-  <Project Path="Updater.Vertrag/Updater.Vertrag.csproj" />
-  <Project Path="UpdateWebService.Adapter/UpdateWebService.Adapter.csproj" />
-  <Project Path="UpdateWebService.Kern/UpdateWebService.Kern.csproj" />
   <Project Path="UpdateWebService/UpdateWebService.csproj" />
   <Project Path="UpdateWebServiceTests/UpdateWebServiceTests.csproj" />
 </Solution>

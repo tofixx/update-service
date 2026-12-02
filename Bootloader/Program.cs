@@ -1,145 +1,110 @@
 ﻿using System.Diagnostics;
-using Updater.Client;
-using Updater.Vertrag;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace Bootloader;
 
 internal static class Program
 {
+    private const string Server = "http://localhost:5150";
+    private const string App = "SampleApplication";
+
     public static async Task<int> Main()
     {
-        var einstellungen = Einstellungen.Laden(AppContext.BaseDirectory);
-        using var http = new HttpClient { BaseAddress = new Uri(einstellungen.Server), Timeout = TimeSpan.FromSeconds(5) };
-        IUpdateService updateService = new UpdateServiceClient(http);
+        // One bootloader at a time, otherwise downloads could interfere with each other.
+        using var single = new Mutex(true, "Bootloader." + App, out var isFirst);
+        if (!isFirst)
+        {
+            Console.WriteLine("Bootloader is already running.");
+            return 0;
+        }
 
-        var lokal = PruefeInstallation(einstellungen);                                     // VC1
-        var antwort = await FrageServerAsync(updateService, einstellungen, lokal);         // VC2
-        var schritt = Updateentscheidung.Entscheide(antwort, lokal.Zustand);
-        if (schritt is Schritt.LadenUndStarten laden)
-            schritt = await LadeAsync(updateService, einstellungen, lokal, laden.Info);   // VC3
+        // A running app cannot be replaced, so neither update nor start a second instance.
+        if (Process.GetProcessesByName(App).Length > 0)
+        {
+            Console.WriteLine($"{App} is already running.");
+            return 0;
+        }
 
-        return Abschliessen(schritt, einstellungen, lokal);                                // VC4
-    }
+        var appFolder = Path.Combine(AppContext.BaseDirectory, App);
+        var appFile = Path.Combine(appFolder, App + ".exe");
+        var installed = GetInstalledVersion(appFile);
+        Console.WriteLine($"{App}: installed {installed}, asking {Server}");
 
-    private sealed record LokalerStand(string AppDatei, string Version, Installation Zustand);
-
-    private static LokalerStand PruefeInstallation(Einstellungen einstellungen)
-    {
-        var appDatei = Path.Combine(einstellungen.Installationsordner, einstellungen.Datei);
-        Directory.CreateDirectory(einstellungen.Installationsordner);
-
-        var appVorhanden = File.Exists(appDatei);
-        var zustand = Updateentscheidung.Zustand(appVorhanden, appVorhanden && Dateisperre.IstGesperrt(appDatei));
-        var version = Updateentscheidung.ZuPruefendeVersion(appVorhanden ? Dateiversion(appDatei) : null, zustand);
-        Console.WriteLine($"{einstellungen.App}: installiert {(appVorhanden ? version : "nichts")}, frage {einstellungen.Server}");
-
-        return new LokalerStand(appDatei, version, zustand);
-    }
-
-    private static Version Dateiversion(string pfad)
-    {
-        var info = FileVersionInfo.GetVersionInfo(pfad);
-        return new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
-    }
-
-    private static async Task<Serverantwort> FrageServerAsync(IUpdateService updateService, Einstellungen einstellungen, LokalerStand lokal)
-    {
+        // HttpClient's default timeout for server debugging
+        using var http = new HttpClient { BaseAddress = new Uri(Server) };
         try
         {
-            var update = await updateService.PruefeAufUpdateAsync(einstellungen.App, lokal.Version);
-            return update is null ? new Serverantwort.Aktuell() : new Serverantwort.Update(update);
+            var newer = await FindNewerVersionAsync(http, installed);
+            if (newer != null)
+                await DownloadAndReplaceAppAsync(http, newer, appFolder, appFile);
         }
-        catch (UngueltigeVersionFehler)
+        catch (Exception error)
         {
-            return new Serverantwort.VersionUngueltig(lokal.Version);
+            // Any update failure must not prevent starting the installed app.
+            Console.WriteLine($"Update failed: {error.Message}");
         }
-        catch (Exception fehler) when (Netzwerkfehler.Ist(fehler))
+
+        if (!File.Exists(appFile))
         {
-            return new Serverantwort.NichtErreichbar(fehler.Message);
+            Console.WriteLine("No app installed.");
+            return 1;
         }
+
+        Process.Start(new ProcessStartInfo(appFile) { UseShellExecute = true, WorkingDirectory = appFolder });
+        return 0;
     }
 
-    private static async Task<Schritt> LadeAsync(IUpdateService updateService, Einstellungen einstellungen, LokalerStand lokal, UpdateInfo update)
+    private static Version GetInstalledVersion(string appFile)
     {
-        Console.WriteLine($"Lade {update.Version} ({update.Groesse} Bytes) ...");
-        var download = lokal.AppDatei + ".download";
+        if (!File.Exists(appFile))
+            return new Version(0, 0);
+
+        var info = FileVersionInfo.GetVersionInfo(appFile);
+        var installed = new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
+        return installed;
+    }
+
+    private static async Task<Version?> FindNewerVersionAsync(HttpClient http, Version installed)
+    {
+        var response = await http.GetAsync($"api/apps/{App}/updates?currentVersion={installed}");
+        response.EnsureSuccessStatusCode();
+        if (response.StatusCode == HttpStatusCode.NoContent)
+            return null;
+
+        var update = await response.Content.ReadFromJsonAsync<Update>();
+        var newer = update?.Version;
+        return newer;
+    }
+
+    private static async Task DownloadAndReplaceAppAsync(
+        HttpClient http, Version version, string appFolder, string appFile)
+    {
+        Console.WriteLine($"Downloading {version} ...");
+        Directory.CreateDirectory(appFolder);
+
+        // Replace the current app version only when the download completes.
+        var download = appFile + ".download";
         try
         {
-            try
+            // No deadline on purpose: large or slow downloads must finish; a stalled one ends when the console is closed.
+            using (var serverFile = await http.GetStreamAsync($"api/apps/{App}/versions/{version}/file"))
+            using (var file = File.Create(download))
             {
-                await using var paket = await updateService.PaketAsync(einstellungen.App, update.Version);
-                if (paket is null)
-                    return NichtErreichbar($"Paket {update.Version} nicht gefunden.", lokal);
-
-                await using var datei = File.Create(download);
-                await paket.CopyToAsync(datei);
-            }
-            catch (Exception fehler) when (Netzwerkfehler.Ist(fehler))
-            {
-                return NichtErreichbar(fehler.Message, lokal);
+                await serverFile.CopyToAsync(file);
             }
 
-            string pruefsumme;
-            await using (var datei = File.OpenRead(download))
-                pruefsumme = await Pruefsumme.BerechneAsync(datei);
-
-            var passt = pruefsumme == update.Sha256;
-            if (passt)
-            {
-                try
-                {
-                    File.Move(download, lokal.AppDatei, overwrite: true);
-                }
-                catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
-                {
-                    return new Schritt.Abbrechen($"Konnte {einstellungen.Datei} nicht ersetzen (läuft die App noch?): {fehler.Message}");
-                }
-            }
-
-            return Updateentscheidung.NachDownload(passt, lokal.Zustand, update.Version);
-        }
-        catch (Exception fehler) when (fehler is IOException or UnauthorizedAccessException)
-        {
-            return new Schritt.Abbrechen($"Download konnte nicht gespeichert werden: {fehler.Message}");
+            File.Move(download, appFile, true);
         }
         finally
         {
+            // File.Delete ignores a missing file, so no check after a successful move is needed.
             File.Delete(download);
         }
+
+        Console.WriteLine($"Updated to {version}.");
     }
 
-    private static int Abschliessen(Schritt schritt, Einstellungen einstellungen, LokalerStand lokal)
-    {
-        switch (schritt)
-        {
-            case Schritt.Starten starten:
-                Console.WriteLine(starten.Hinweis);
-                Process.Start(new ProcessStartInfo(lokal.AppDatei) { UseShellExecute = true, WorkingDirectory = einstellungen.Installationsordner });
-                WarteAufTaste();
-                return 0;
-            case Schritt.Beenden beenden:
-                Console.WriteLine(beenden.Hinweis);
-                WarteAufTaste();
-                return 0;
-            case Schritt.Abbrechen abbrechen:
-                Console.Error.WriteLine(abbrechen.Grund);
-                WarteAufTaste(auchImRelease: true);
-                return 1;
-            default:
-                throw new UnreachableException();
-        }
-    }
-
-    private static Schritt NichtErreichbar(string grund, LokalerStand lokal)
-        => Updateentscheidung.Entscheide(new Serverantwort.NichtErreichbar(grund), lokal.Zustand);
-
-    private static void WarteAufTaste(bool auchImRelease = false)
-    {
-#if !DEBUG
-        if (!auchImRelease) return;
-#endif
-        if (Console.IsInputRedirected) return;
-        Console.WriteLine("Taste drücken zum Beenden.");
-        Console.ReadKey(intercept: true);
-    }
+    // System.Text.Json reads Version itself: invalid throws JsonException, null or missing arrives as null despite the type and means no update.
+    private sealed record Update(Version Version);
 }
